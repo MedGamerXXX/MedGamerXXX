@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermaDefensa • Dermatología I (138 Tarjetas)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070b14;
+      color: #f8fafc;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(20, 184, 166, 0.09) 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(6, 182, 212, 0.08) 0%, transparent 40%);
+    }
+    .font-arcade { font-family: 'Chakra Petch', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .arcade-panel {
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 24, 0.98) 100%);
+      border: 1px solid rgba(20, 184, 166, 0.28);
+      box-shadow: 0 0 25px rgba(20, 184, 166, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .btn-arcade {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+    }
+    .btn-arcade:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.22s ease-out forwards; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease-in-out; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 360px;
+      border-radius: 0.75rem;
+      background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-teal-500 selection:text-slate-950">
+
+  <!-- Barra Superior HUD -->
+  <header class="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-teal-500/25 px-4 py-3">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="game.showMenu()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-cyan-500 flex items-center justify-center text-slate-950 font-arcade font-bold text-xl shadow-lg shadow-teal-500/25">
+          ⚡
+        </div>
+        <div>
+          <h1 class="font-arcade text-lg sm:text-xl font-bold tracking-wider uppercase text-white leading-none">
+            DERMA<span class="text-teal-400">DEFENSA</span>
+          </h1>
+          <span class="font-mono-code text-[11px] text-teal-300">Dermatología I • Acné (41), Rosácea (14), Urticaria (21), DA (23), DS (15), HS (5) y Alopecias (19)</span>
+        </div>
+      </div>
+
+      <!-- Indicadores -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <a href="index.html" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-arcade font-bold text-xs">
+          ← Agenda
+        </a>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center gap-2 font-mono-code text-xs">
+          <span class="text-amber-400">★ XP:</span>
+          <span id="hud-xp" class="font-bold text-white">0</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center gap-2 font-mono-code text-xs">
+          <span class="text-teal-300">Dominados:</span>
+          <span id="hud-mastered" class="font-bold text-emerald-400">0/138</span>
+        </div>
+        <button onclick="game.openAnkiModal()" class="btn-arcade px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-arcade font-bold text-xs flex items-center gap-1.5">
+          <span>Exportar Anki</span>
+          <span id="hud-mistakes" class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-mono-code text-[11px]">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Escenario Principal -->
+  <main id="game-root" class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 flex flex-col justify-start">
+    <!-- Renderizado dinámico -->
+  </main>
+
+  <!-- Modal Exportar Anki -->
+  <div id="anki-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="arcade-panel rounded-2xl max-w-2xl w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="font-arcade text-lg font-bold text-amber-400 uppercase">Exportar Dermatología I a Anki (Pregunta ; Respuesta)</h3>
+        <button onclick="game.closeAnkiModal()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-sm">✕</button>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="game.setAnkiExport('mistakes')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 border border-rose-500/50 text-rose-300 text-xs font-bold">Solo Fallos</button>
+        <button onclick="game.setAnkiExport('all')" class="px-3 py-1.5 rounded-lg bg-teal-500/20 border border-teal-500/50 text-teal-300 text-xs font-bold">Todo Dermatología I (138)</button>
+        <button onclick="game.copyAnkiText()" class="ml-auto px-4 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold">Copiar Texto</button>
+      </div>
+      <textarea id="anki-textarea" readonly rows="9" class="w-full p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono-code text-xs text-slate-200 focus:outline-none"></textarea>
+      <p id="anki-status" class="text-xs text-emerald-400 hidden font-bold">¡Copiado al portapapeles! Importa en Anki separando por punto y coma (;).</p>
+    </div>
+  </div>
+
+  <!-- Pie -->
+  <footer class="border-t border-slate-900 py-3 px-4 text-center text-[11px] font-mono-code text-slate-500">
+    DermaDefensa • Día 4 ENARM: Dermatología I (138 tarjetas: Acné, Rosácea, Urticaria, DA, DS, HS y Alopecias)
+  </footer>
+
+  <script>
+    const sfx = {
+      ctx: null,
+      playTone(freq, type, duration, vol = 0.08) {
+        try {
+          if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      },
+      click() { this.playTone(540, 'triangle', 0.08, 0.06); },
+      laser() { this.playTone(880, 'sawtooth', 0.12, 0.07); },
+      hit()   { this.playTone(620, 'sine', 0.14, 0.09); setTimeout(() => this.playTone(930, 'sine', 0.18, 0.09), 70); },
+      boom()  { this.playTone(150, 'sawtooth', 0.28, 0.11); }
+    };
+
+    const FLASHCARDS_ENARM = [
+      // =========================================================================
+      // 1. ACNÉ (41 REACTIVOS)
+      // =========================================================================
+      {
+        id: 1,
+        tema: "Acné",
+        subtema: "Definición y Epidemiología",
+        pregunta: "¿Qué es el acné vulgar y cuál es su estructura anatómica primaria afectada?",
+        respuesta: "<ul><li>Es una <strong>enfermedad inflamatoria crónica</strong> y autolimitada de la <strong>unidad pilosebácea</strong> (folículo piloso y glándula sebácea asociada).</li><li>Se caracteriza por polimorfismo lesional con lesiones no inflamatorias (comedones) e inflamatorias (pápulas, pústulas, nódulos y quistes).</li></ul>"
+      },
+      {
+        id: 2,
+        tema: "Acné",
+        subtema: "Definición y Epidemiología",
+        pregunta: "¿Cuál es la prevalencia en adolescentes, pico de incidencia por sexo y porcentaje de persistencia en adultos?",
+        respuesta: "<ul><li><strong>Adolescentes:</strong> Afecta hasta el <strong>80-85 %</strong> de los adolescentes (es la dermatosis más frecuente en este grupo).</li><li><strong>Pico de incidencia:</strong> <strong>14-17 años en mujeres</strong> y <strong>16-19 años en hombres</strong> (formas más graves en varones).</li><li><strong>Persistencia en adultos:</strong> Persiste después de los 25 años en el <strong>12-14 % de las mujeres</strong> y <strong>3 % de los hombres</strong>.</li></ul>"
+      },
+      {
+        id: 3,
+        tema: "Acné",
+        subtema: "Etiopatogenia",
+        pregunta: "¿Cuáles son los cuatro factores patogénicos fundamentales del acné?",
+        respuesta: "<ol><li><strong>Hiperqueratinización folicular</strong> (alteración de la queratinización del infundíbulo folicular que origina el microcomedón).</li><li><strong>Hipersecreción sebácea</strong> estimulada por <strong>andrógenos</strong> (principalmente <strong>dihidrotestosterona [DHT]</strong> vía 5-alfa-reductasa).</li><li><strong>Colonización y proliferación bacteriana</strong> por <strong><em>Cutibacterium acnes</em></strong> (antes <em>Propionibacterium acnes</em>).</li><li><strong>Respuesta inflamatoria e inmunológica</strong> (activación de receptores Toll-like <strong>TLR-2</strong> y liberación de <strong>IL-1α, IL-8 y TNF-α</strong>).</li></ol>"
+      },
+      {
+        id: 4,
+        tema: "Acné",
+        subtema: "Etiopatogenia",
+        pregunta: "¿Cuál es la lesión elemental inicial (precursora) de todas las lesiones del acné?",
+        respuesta: "<ul><li>El <strong>microcomedón</strong> (tapón de queratina y sebo en el infundíbulo folicular).</li></ul>"
+      },
+      {
+        id: 5,
+        tema: "Acné",
+        subtema: "Etiopatogenia",
+        pregunta: "¿Cómo actúa <em>Cutibacterium acnes</em> para desencadenar la inflamación folicular?",
+        respuesta: "<ul><li>Hidroliza los <strong>triglicéridos del sebo</strong> mediante lipasas bacterianas, liberando <strong>ácidos grasos libres</strong> irritantes y comedogénicos.</li><li>Activa la inmunidad innata vía <strong>TLR-2</strong> en monocitos y queratinocitos, induciendo citocinas proinflamatorias (<strong>IL-1β, IL-8, TNF-α</strong>) y quimiotaxis de neutrófilos.</li></ul>"
+      },
+      {
+        id: 6,
+        tema: "Acné",
+        subtema: "Factores Agravantes y Dieta",
+        pregunta: "¿Qué factores dietéticos, endocrinos y externos exacerban el acné según la evidencia actual y GPC?",
+        respuesta: "<ul><li><strong>Dieta:</strong> Alimentos con <strong>alto índice glucémico</strong> (elevan insulina e <strong>IGF-1</strong>) y consumo elevado de <strong>lácteos</strong> (especialmente leche descremada).</li><li><strong>Factores endocrinos:</strong> Síndrome de ovario poliquístico (SOP), hiperandrogenismo, fase premenstrual.</li><li><strong>Factores externos:</strong> Estrés, manipulación/excoriación de lesiones, oclusión mecánica (cascos, cubrebocas/<em>maskné</em>), cosméticos comedogénicos y ambientes húmedos.</li></ul>"
+      },
+      {
+        id: 7,
+        tema: "Acné",
+        subtema: "Acné Medicamentoso",
+        pregunta: "¿Qué fármacos inducen erupciones acneiformes y cuál es su característica clínica distintiva? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Fármacos inductores:</strong> <strong>Corticoides</strong> (tópicos y sistémicos), <strong>litio</strong>, <strong>isoniazida</strong>, <strong>fenitoína</strong>, <strong>vitaminas del complejo B (B1, B6, B12)</strong>, <strong>andrógenos / esteroides anabólicos</strong>, <strong>ciclosporina</strong> e <strong>inhibidores del EGFR</strong> (cetuximab, erlotinib).</li><li><strong>Característica clínica clave:</strong> Erupción <strong>monomorfa</strong> (pápulas y pústulas en el mismo estadio evolutivo), de aparición súbita, <strong>SIN comedones</strong> y con afectación frecuente de tronco y brazos.</li></ul>"
+      },
+      {
+        id: 8,
+        tema: "Acné",
+        subtema: "Cuadro Clínico y Lesiones",
+        pregunta: "¿Cómo se clasifican las lesiones del acné en no inflamatorias e inflamatorias?",
+        respuesta: "<ul><li><strong>Lesiones no inflamatorias:</strong><ul><li><strong>Comedón cerrado (punto blanco):</strong> Pápula pequeña blanquecina o color piel con orificio folicular cerrado (mayor riesgo de ruptura hacia dermis).</li><li><strong>Comedón abierto (punto negro):</strong> Orificio folicular dilatado con tapón de queratina oxidada (melanina/lípidos oxidados, no suciedad).</li></ul></li><li><strong>Lesiones inflamatorias:</strong><ul><li><strong>Superficiales:</strong> <strong>Pápulas</strong> eritematosas (&lt; 5 mm) y <strong>pústulas</strong>.</li><li><strong>Profundas:</strong> <strong>Nódulos</strong> (&gt; 5 mm, dolorosos, profundos) y <strong>quistes</strong> (dejan cicatriz).</li></ul></li></ul>"
+      },
+      {
+        id: 9,
+        tema: "Acné",
+        subtema: "Cuadro Clínico y Lesiones",
+        pregunta: "¿Cuál es la topografía típica del acné vulgar y qué secuelas deja?",
+        respuesta: "<ul><li><strong>Topografía (áreas ricas en glándulas sebáceas):</strong> <strong>Cara</strong> (99 %, especialmente frente, mejillas y mentón), <strong>espalda</strong> (60 %) y <strong>pecho / región preesternal</strong> (15 %).</li><li><strong>Secuelas:</strong> Máculas eritematosas o hiperpigmentación postinflamatoria y <strong>cicatrices</strong> (atróficas en picahielo, furgón o onduladas; hipertróficas o queloides).</li></ul>"
+      },
+      {
+        id: 10,
+        tema: "Acné",
+        subtema: "Formas Clínicas Especiales",
+        pregunta: "¿Qué caracteriza al acné conglobata y de qué tétrada forma parte? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Clínica:</strong> Forma crónica, grave y supurativa que afecta predominantemente a <strong>varones</strong>; presenta grandes <strong>nódulos, quistes, abscesos comunicados por fístulas</strong>, comedones múltiples agrupados (poliporados) y cicatrices queloides deformantes, principalmente en tronco y cuello, <strong>sin síntomas sistémicos</strong>.</li><li><strong>Tétrada de oclusión folicular:</strong> <strong>Acné conglobata</strong> + <strong>hidrosadenitis supurativa</strong> + <strong>celulitis disecante del cuero cabelludo</strong> + <strong>quiste/seno pilonidal</strong>.</li></ul>"
+      },
+      {
+        id: 11,
+        tema: "Acné",
+        subtema: "Formas Clínicas Especiales",
+        pregunta: "¿Qué caracteriza al acné fulminans y cuál es su tratamiento de elección? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Clínica:</strong> Forma <strong>aguda, ulcerativa y necrótica más grave</strong> del acné; afecta casi exclusivamente a <strong>varones adolescentes (13-16 años)</strong>.</li><li><strong>Síntomas sistémicos asociados:</strong> <strong>Fiebre alta</strong>, malestar general, pérdida de peso, <strong>artralgias/mialgias</strong>, <strong>osteólisis aséptica</strong> (clavícula y esternón), <strong>leucocitosis</strong>, elevación de VSG/PCR y eritema nudoso.</li><li><strong>Tratamiento de elección:</strong> <strong>Corticoides sistémicos</strong> (prednisona 0.5-1 mg/kg/día) inicialmente para frenar la inflamación, seguidos de <strong>isotretinoína oral a dosis bajas</strong> progresivas.</li></ul>"
+      },
+      {
+        id: 12,
+        tema: "Acné",
+        subtema: "Formas Clínicas Especiales",
+        pregunta: "¿Qué otros tipos especiales de acné existen en pediatría y adultos?",
+        respuesta: "<ul><li><strong>Acné neonatal:</strong> Aparece en las primeras <strong>2-4 semanas de vida</strong> (hasta 20 % de recién nacidos); pápulas y pústulas en mejillas por andrógenos maternos/neonatales y <em>Malassezia</em>; autolimitado en 1-3 meses.</li><li><strong>Acné infantil:</strong> Inicia entre los <strong>3 y 12 meses</strong> de edad; presenta comedones, pápulas, pústulas y riesgo de cicatriz; requiere descartar hiperandrogenismo si es grave o persistente.</li><li><strong>Acné excoriado (de las jóvenes):</strong> Lesiones mínimas manipuladas compulsivamente dejando excoriaciones y costras; asociado a trastornos ansiosos/obsesivos.</li><li><strong>Acné cosmético / mecánico / ocupacional (cloracné):</strong> Por pomadas oclusivas, fricción constante o exposición a hidrocarburos aromáticos halogenados (dioxinas).</li></ul>"
+      },
+      {
+        id: 13,
+        tema: "Acné",
+        subtema: "Síndromes Asociados",
+        pregunta: "¿En qué consisten los síndromes SAPHO y PAPA asociados a acné grave?",
+        respuesta: "<ul><li><strong>Síndrome SAPHO:</strong> <strong>S</strong>inovitis, <strong>A</strong>cné grave (conglobata/fulminans), <strong>P</strong>ustulosis palmoplantar, <strong>H</strong>iperostosis y <strong>O</strong>steítis.</li><li><strong>Síndrome PAPA:</strong> Artritis <strong>P</strong>iógena estéril, <strong>P</strong>ioderma gangrenoso y <strong>A</strong>cné quístico grave (mutación en el gen <em>PSTPIP1</em>).</li></ul>"
+      },
+      {
+        id: 14,
+        tema: "Acné",
+        subtema: "Clasificación de Gravedad",
+        pregunta: "¿Cómo se clasifica la gravedad del acné según la GPC mexicana y el consenso GLEA?",
+        respuesta: "<table><thead><tr><th>Grado de gravedad</th><th>Lesiones predominantes</th></tr></thead><tbody><tr><td><strong>Acné Leve (Comedónico / Papulopustuloso leve)</strong></td><td>• Predominio de <strong>comedones</strong> (&lt; 20 comedones) y escasas pápulas/pústulas superficiales (&lt; 15 lesiones inflamatorias)<br>• Total &lt; 30 lesiones; sin nódulos ni cicatrices</td></tr><tr><td><strong>Acné Moderado (Papulopustuloso moderado / Nodular leve)</strong></td><td>• Numerosas <strong>pápulas y pústulas</strong> (15-50 lesiones inflamatorias), comedones (20-100) y <strong>escasos nódulos pequeños</strong> (&lt; 5)<br>• Total 30-125 lesiones; puede afectar tronco</td></tr><tr><td><strong>Acné Grave (Noduloquístico / Conglobata)</strong></td><td>• Abundantes <strong>nódulos dolorosos (&gt; 5), quistes</strong>, pústulas extensas (&gt; 50 lesiones inflamatorias), abscesos, fístulas y <strong>cicatrices</strong><br>• Total &gt; 125 lesiones</td></tr></tbody></table>"
+      },
+      {
+        id: 15,
+        tema: "Acné",
+        subtema: "Diagnóstico y Estudios",
+        pregunta: "¿Cómo se establece el diagnóstico del acné y cuándo está indicado solicitar perfil hormonal?",
+        respuesta: "<ul><li><strong>Diagnóstico:</strong> Es <strong>eminentemente clínico</strong> (no requiere estudios de laboratorio ni cultivos de rutina).</li><li><strong>Indicación de perfil hormonal (testosterona libre/total, DHEA-S, 17-hidroxiprogesterona, LH/FSH, prolactina):</strong> Mujeres con <strong>signos de hiperandrogenismo</strong> (hirsutismo, alopecia androgenética, oligomenorrea/amenorrea, virilización), acné de inicio brusco grave en adultez o acné refractario al tratamiento convencional.</li></ul>"
+      },
+      {
+        id: 16,
+        tema: "Acné",
+        subtema: "Diagnóstico Diferencial",
+        pregunta: "¿Cuáles son los principales diagnósticos diferenciales del acné vulgar?",
+        respuesta: "<ul><li><strong>Rosácea:</strong> Eritema centrofacial persistente, flushing, telangiectasias, pápulas y pústulas <strong>SIN comedones</strong> (30-50 años).</li><li><strong>Dermatitis perioral:</strong> Micropápulas y micropústulas eritematosas alrededor de boca, nariz u ojos respetando el borde bermellón; desencadenada por <strong>corticoides tópicos</strong>.</li><li><strong>Foliculitis bacteriana o por <em>Malassezia</em> (Pityrosporum):</strong> Pústulas monomorfas foliculares pruriginosas en tronco.</li><li><strong>Hidrosadenitis supurativa, miliaria y queratosis pilar.</strong></li></ul>"
+      },
+      {
+        id: 17,
+        tema: "Acné",
+        subtema: "Tratamiento — Medidas Generales",
+        pregunta: "¿Qué medidas generales y dermocosméticas forman parte del manejo integral del acné según la GPC?",
+        respuesta: "<ul><li>Lavado facial suave <strong>2 veces al día</strong> con sustitutos de jabón (<strong>syndets</strong>) con pH ácido/neutro (5.5); evitar jabones alcalinos o exfoliantes abrasivos.</li><li>No exprimir ni manipular las lesiones (previene cicatrices e hiperpigmentación).</li><li>Usar protectores solares y cosméticos <strong>no comedogénicos / libres de aceite (oil-free)</strong>.</li><li>Limitar alimentos de alto índice glucémico y lácteos descremados si se identifica asociación clínica.</li></ul>"
+      },
+      {
+        id: 18,
+        tema: "Acné",
+        subtema: "Tratamiento Tópico — Retinoides",
+        pregunta: "¿Cuál es la piedra angular del tratamiento tópico en el acné, cuáles son los fármacos y su mecanismo de acción?",
+        respuesta: "<ul><li><strong>Piedra angular tópica:</strong> Los <strong>retinoides tópicos</strong> (indicados desde el acné leve y como terapia de mantenimiento).</li><li><strong>Fármacos:</strong> <strong>Adapaleno</strong> (0.1 % / 0.3 %; mejor tolerado y fotoestable), <strong>tretinoína</strong> (ácido todo-trans-retinoico 0.025-0.1 %), <strong>tazaroteno</strong> (0.05-0.1 %) y <strong>trifaroteno</strong>.</li><li><strong>Mecanismo de acción:</strong> Normalizan la descamación del epitelio folicular (<strong>comedolíticos y anticomedogénicos</strong>) y tienen efecto <strong>antiinflamatorio</strong> (inhiben TLR-2).</li><li><strong>Aplicación y efectos adversos:</strong> Aplicación <strong>nocturna</strong> (tretinoína se inactiva con la luz); causan irritación inicial (dermatitis por retinoides), xerosis y fotosensibilidad; <strong>contraindicados en el embarazo</strong>.</li></ul>"
+      },
+      {
+        id: 19,
+        tema: "Acné",
+        subtema: "Tratamiento Tópico — Antimicrobianos y Otros",
+        pregunta: "¿Cuál es el mecanismo de acción del peróxido de benzoilo y por qué es clave combinarlo con antibióticos tópicos? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Mecanismo de acción:</strong> Agente <strong>bactericida</strong> contra <em>C. acnes</em> mediante liberación de <strong>radicales libres de oxígeno</strong>, además de efecto <strong>queratolítico / comedolítico leve</strong> y antiinflamatorio.</li><li><strong>Ventaja crítica:</strong> <strong>NO induce resistencia bacteriana</strong>, por lo que <strong>siempre debe combinarse</strong> con antibióticos tópicos (clindamicina o eritromicina).</li><li><strong>Efectos adversos:</strong> Irritación local, dermatitis de contacto y <strong>decoloración (blanqueamiento) de ropa y cabello</strong>.</li></ul>"
+      },
+      {
+        id: 20,
+        tema: "Acné",
+        subtema: "Tratamiento Tópico — Antimicrobianos y Otros",
+        pregunta: "¿Qué regla estricta rige el uso de antibióticos tópicos en el acné?",
+        respuesta: "<ul><li><strong>Fármacos:</strong> <strong>Clindamicina al 1 %</strong> y <strong>eritromicina al 2-4 %</strong>.</li><li><strong>Regla de oro:</strong> <strong>NUNCA deben usarse en monoterapia</strong> ni por tiempo prolongado (&gt; 12 semanas) debido al alto riesgo de <strong>resistencia bacteriana</strong> de <em>C. acnes</em>; deben asociarse siempre a <strong>peróxido de benzoilo</strong> o a un retinoide tópico.</li></ul>"
+      },
+      {
+        id: 21,
+        tema: "Acné",
+        subtema: "Tratamiento Tópico — Antimicrobianos y Otros",
+        pregunta: "¿Qué propiedades tiene el ácido azelaico y cuándo es de primera elección?",
+        respuesta: "<ul><li><strong>Propiedades:</strong> Comedolítico leve, antibacteriano (sin inducir resistencia), antiinflamatorio y <strong>despigmentante</strong> (inhibe la tirosinasa).</li><li><strong>Indicaciones clave:</strong> Acné leve a moderado, pacientes con <strong>hiperpigmentación postinflamatoria</strong> y como alternativa segura durante el <strong>embarazo y la lactancia</strong> (categoría B).</li></ul>"
+      },
+      {
+        id: 22,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Antibióticos",
+        pregunta: "¿Cuáles son los antibióticos sistémicos de primera elección en el acné moderado a grave y cuál es su duración máxima?",
+        respuesta: "<ul><li><strong>Primera elección:</strong> <strong>Tetraciclinas orales</strong>: <strong>doxiciclina</strong> (50-100 mg c/12-24 h), <strong>minociclina</strong> (50-100 mg/día) o <strong>limeciclina</strong> (150-300 mg/día).</li><li><strong>Mecanismo:</strong> Antibacteriano contra <em>C. acnes</em> y potente efecto <strong>antiinflamatorio</strong> (inhiben quimiotaxis de neutrófilos y metaloproteinasas).</li><li><strong>Duración recomendada:</strong> <strong>8 a 12 semanas</strong> (máximo 3-4 meses), siempre asociados a <strong>peróxido de benzoilo y/o retinoide tópico</strong> (nunca en monoterapia).</li></ul>"
+      },
+      {
+        id: 23,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Antibióticos",
+        pregunta: "¿Cuáles son las contraindicaciones y efectos adversos principales de las tetraciclinas, y qué antibióticos se usan si están contraindicadas?",
+        respuesta: "<ul><li><strong>Contraindicaciones:</strong> <strong>Embarazo</strong>, <strong>lactancia</strong> y <strong>niños menores de 8 años</strong> (pigmentación permanente del esmalte dental e inhibición del crecimiento óseo).</li><li><strong>Efectos adversos:</strong> <strong>Fotosensibilidad</strong> (doxiciclina), esofagitis por píldora, candidiasis vaginal; minociclina puede causar vértigo, hiperpigmentación azul-grisácea y lupus inducido por fármacos.</li><li><strong>Alternativas cuando están contraindicadas:</strong> <strong>Macrólidos</strong> (<strong>eritromicina</strong>, <strong>azitromicina</strong>) o <strong>trimetoprim-sulfametoxazol</strong>.</li></ul>"
+      },
+      {
+        id: 24,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Hormonal",
+        pregunta: "¿Qué opciones de terapia hormonal están indicadas en mujeres con acné moderado a grave?",
+        respuesta: "<ul><li><strong>Anticonceptivos orales combinados (AOC):</strong> Etinilestradiol asociado a progestágenos antiandrogénicos (<strong>drospirenona, acetato de ciproterona, clormadinona, dienogest</strong>); aumentan la SHBG y reducen andrógenos ováricos.</li><li><strong>Antiandrógenos:</strong> <strong>Espironolactona</strong> (50-200 mg/día; bloquea receptores androgénicos e inhibe 5-alfa-reductasa; requiere anticoncepción efectiva por riesgo de feminización de feto masculino e hiperpotasemia).</li></ul>"
+      },
+      {
+        id: 25,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Isotretinoína",
+        pregunta: "¿Cuál es el mecanismo de acción de la isotretinoína oral y sus indicaciones principales?",
+        respuesta: "<ul><li><strong>Mecanismo:</strong> Único fármaco que actúa sobre los <strong>4 pilares patogénicos del acné</strong>: atrofia notablemente la glándula sebácea (reduce sebo hasta 90 %), normaliza la queratinización folicular, reduce indirectamente <em>C. acnes</em> y tiene efecto antiinflamatorio.</li><li><strong>Indicaciones:</strong> <strong>Acné noduloquístico grave</strong>, acné conglobata, acné moderado refractario a terapia combinada adecuada (antibiótico oral + tópico) y acné con tendencia marcada a <strong>cicatrización</strong> o impacto psicológico severo.</li></ul>"
+      },
+      {
+        id: 26,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Isotretinoína",
+        pregunta: "¿Cuál es la dosis diaria y la dosis acumulada total objetivo de la isotretinoína oral para evitar recaídas?",
+        respuesta: "<ul><li><strong>Dosis diaria habitual:</strong> <strong>0.5 a 1 mg/kg/día</strong> administrada con alimentos grasos para mejorar su absorción.</li><li><strong>Dosis acumulada total objetivo:</strong> <strong>120 a 150 mg/kg</strong> (se alcanza habitualmente en 4 a 6 meses y reduce significativamente la tasa de recidiva).</li></ul>"
+      },
+      {
+        id: 27,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Isotretinoína",
+        pregunta: "¿Cuál es el efecto adverso más frecuente de la isotretinoína y cuál es el más grave? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Más frecuente (100 % de los pacientes):</strong> <strong>Queilitis descamativa</strong> (sequedad labial), seguida de xerosis cutánea, epistaxis por sequedad nasal y xeroftalmía.</li><li><strong>Más grave:</strong> <strong>Teratogenicidad extrema</strong> (embriopatía por retinoides: malformaciones craneofaciales, cardíacas, tímicas y del SNC); exige <strong>doble método anticonceptivo</strong> desde <strong>1 mes antes</strong>, durante el tratamiento y hasta <strong>1 mes después</strong> de suspenderla, con prueba de embarazo mensual negativa.</li></ul>"
+      },
+      {
+        id: 28,
+        tema: "Acné",
+        subtema: "Tratamiento Sistémico — Isotretinoína",
+        pregunta: "¿Qué alteraciones de laboratorio y qué interacción farmacológica grave vigilar con isotretinoína? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Monitoreo de laboratorio (basal y periódica):</strong> <strong>Perfil lipídico</strong> (hipertrigliceridemia y elevación de colesterol) y <strong>pruebas de función hepática</strong> (elevación de transaminasas AST/ALT).</li><li><strong>Interacción farmacológica contraindicada:</strong> <strong>NUNCA combinar isotretinoína con tetraciclinas</strong> por riesgo elevado de <strong>hipertensión intracraneal benigna (pseudotumor cerebri)</strong>.</li></ul>"
+      },
+      {
+        id: 29,
+        tema: "Acné",
+        subtema: "Algoritmo Terapéutico por Gravedad",
+        pregunta: "¿Cuál es el algoritmo de tratamiento escalonado según la gravedad del acné (Leve, Moderado y Grave)?",
+        respuesta: "<table><thead><tr><th>Gravedad</th><th>Primera elección</th><th>Alternativas / Mantenimiento</th></tr></thead><tbody><tr><td><strong>Acné Leve</strong></td><td>• <strong>Retinoide tópico</strong> solo (adapaleno) O<br>• <strong>Peróxido de benzoilo (PBO)</strong> solo O<br>• Combinación fija <strong>Retinoide + PBO</strong></td><td>• Ácido azelaico o ácido salicílico<br>• Mantenimiento: Retinoide tópico ± PBO</td></tr><tr><td><strong>Acné Moderado</strong></td><td>• Combinación tópica fija: <strong>Retinoide + PBO</strong> o <strong>Clindamicina + PBO</strong><br>• Si es extenso/refractario: <strong>Tetraciclina oral</strong> (doxiciclina) + <strong>Retinoide tópico + PBO</strong></td><td>• En mujeres: Anticonceptivo oral combinado o espironolactona + tratamiento tópico<br>• Mantenimiento: Retinoide tópico ± PBO</td></tr><tr><td><strong>Acné Grave</strong></td><td>• <strong>Isotretinoína oral</strong> (0.5-1 mg/kg/día hasta 120-150 mg/kg)</td><td>• Doxiciclina dosis plena + Retinoide tópico + PBO (si isotretinoína contraindicada)<br>• En acné fulminans: Prednisona oral previa</td></tr></tbody></table>"
+      },
+      {
+        id: 30,
+        tema: "Acné",
+        subtema: "Tratamiento en Embarazo",
+        pregunta: "¿Qué tratamientos para el acné están permitidos y cuáles están estrictamente contraindicados durante el embarazo?",
+        respuesta: "<ul><li><strong>Permitidos / Seguros:</strong> <strong>Ácido azelaico tópico</strong>, <strong>peróxido de benzoilo tópico</strong> (en áreas limitadas), <strong>eritromicina o clindamicina tópica</strong>, y <strong>eritromicina oral</strong> en casos moderados-graves.</li><li><strong>Estrictamente contraindicados:</strong> <strong>Isotretinoína oral</strong> (categoría X), <strong>retinoides tópicos</strong> (tazaroteno X; tretinoína/adapaleno evitar), <strong>tetraciclinas</strong> y <strong>antiandrógenos</strong> (espironolactona/ciproterona).</li></ul>"
+      },
+      {
+        id: 31,
+        tema: "Acné",
+        subtema: "Criterios de Referencia (GPC)",
+        pregunta: "¿Cuáles son los criterios de referencia a dermatología en un paciente con acné según la GPC?",
+        respuesta: "<ul><li><strong>Acné noduloquístico grave</strong> o conglobata.</li><li><strong>Acné fulminans</strong> (requiere atención urgente).</li><li>Acné con <strong>formación rápida de cicatrices</strong> o hiperpigmentación marcada.</li><li><strong>Falla terapéutica</strong> tras 8-12 semanas de tratamiento adecuado en primer nivel.</li><li>Sospecha de <strong>endocrinopatía subyacente</strong> o impacto psicosocial grave (depresión/ideación suicida).</li></ul>"
+      },
+      {
+        id: 32,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Por qué la minociclina se considera segunda línea respecto a la doxiciclina dentro de las tetraciclinas?",
+        respuesta: "<ul><li>Aunque tiene eficacia similar, la <strong>minociclina</strong> presenta mayor riesgo de <strong>efectos adversos graves e idiosincrásicos</strong>: síndrome de hipersensibilidad (DRESS), hepatitis autoinmune, lupus inducido por fármacos, vértigo vestibular e hiperpigmentación cutánea/mucosa irreversible.</li></ul>"
+      },
+      {
+        id: 33,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Cuál es el tiempo mínimo necesario para evaluar la eficacia de cualquier tratamiento tópico u oral en el acné?",
+        respuesta: "<ul><li>Se requieren al menos <strong>6 a 8 semanas</strong> (hasta 12 semanas) de uso continuo para valorar respuesta clínica real y evitar cambios prematuros de esquema.</li></ul>"
+      },
+      {
+        id: 34,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Cuál es la utilidad de los corticoides intralesionales en el acné?",
+        respuesta: "<ul><li>La inyección intralesional de <strong>acetónido de triamcinolona</strong> a baja concentración (<strong>2.5-5 mg/mL</strong>) está indicada para resolver rápidamente <strong>nódulos o quistes inflamatorios aislados y dolorosos</strong>, disminuyendo el riesgo de cicatriz (riesgo de atrofia cutánea local si se usa dosis excesiva).</li></ul>"
+      },
+      {
+        id: 35,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Qué es el 'brote inicial' o purga por isotretinoína y cómo se previene?",
+        respuesta: "<ul><li>Es el empeoramiento transitorio de las lesiones inflamatorias durante las primeras <strong>2 a 4 semanas</strong> de tratamiento con isotretinoína, especialmente en pacientes con abundantes macrocomedones o nódulos.</li><li><strong>Prevención:</strong> Iniciar con dosis bajas (0.25-0.5 mg/kg/día) o asociar un ciclo corto de <strong>prednisona oral</strong> al inicio en casos muy inflamatorios.</li></ul>"
+      },
+      {
+        id: 36,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Qué medida debe indicarse respecto a la donación de sangre y procedimientos cutáneos en pacientes bajo isotretinoína?",
+        respuesta: "<ul><li><strong>Donación de sangre:</strong> Prohibida durante el tratamiento y hasta <strong>1 mes después</strong> de suspenderla (riesgo de transfundir sangre con teratogenicidad a una mujer embarazada).</li><li><strong>Procedimientos cutáneos:</strong> Evitar depilación con cera, dermoabrasión o láser ablativo durante el tratamiento y por <strong>6 meses posteriores</strong> por riesgo de cicatrización hipertrófica/queloide y fragilidad epidérmica.</li></ul>"
+      },
+      {
+        id: 37,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Qué alteración metabólica en el sebo de los pacientes con acné favorece la hiperqueratinización folicular?",
+        respuesta: "<ul><li>Disminución relativa de <strong>ácido linoleico</strong> en los lípidos epidérmicos foliculares (diluido por el exceso de sebo) y aumento de <strong>escualeno peroxidado</strong> y ceras, lo que altera la diferenciación de los queratinocitos infundibulares.</li></ul>"
+      },
+      {
+        id: 38,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Qué enzima convierte la testosterona en dihidrotestosterona (DHT) dentro de los sebocitos?",
+        respuesta: "<ul><li>La <strong>5-alfa-reductasa tipo 1</strong> (predominante en glándulas sebáceas faciales y piel).</li></ul>"
+      },
+      {
+        id: 39,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Por qué está contraindicada la terapia láser o luz pulsada en pacientes que toman tetraciclinas?",
+        respuesta: "<ul><li>Porque las <strong>tetraciclinas son fotosensibilizantes</strong> y aumentan el riesgo de quemaduras térmicas, ampollas e hiperpigmentación cutánea ante fuentes de luz intensa.</li></ul>"
+      },
+      {
+        id: 40,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Cuál es la diferencia entre acné de la mujer adulta de inicio tardío y el acné persistente?",
+        respuesta: "<ul><li><strong>Acné persistente (80 %):</strong> Inicia en la adolescencia y continúa sin interrupción más allá de los 25 años.</li><li><strong>Acné de inicio tardío (20 %):</strong> Aparece por primera vez después de los <strong>25 años</strong>; suele localizarse en el <strong>tercio inferior de la cara (zona mandibular, mentón y cuello — patrón en 'U')</strong> con lesiones inflamatorias profundas y mayor asociación a hiperandrogenismo.</li></ul>"
+      },
+      {
+        id: 41,
+        tema: "Acné",
+        subtema: "Perlas Clínicas y Farmacológicas",
+        pregunta: "¿Cuál es el objetivo de la terapia de mantenimiento tras lograr la remisión del acné?",
+        respuesta: "<ul><li>Prevenir la formación de nuevos microcomedones y evitar recaídas al suspender los antibióticos; se realiza con <strong>retinoides tópicos (adapaleno)</strong> solos o combinados con <strong>peróxido de benzoilo</strong> durante 6 a 12 meses.</li></ul>"
+      },
+
+      // =========================================================================
+      // 2. ROSÁCEA (14 REACTIVOS)
+      // =========================================================================
+      {
+        id: 42,
+        tema: "Rosácea",
+        subtema: "Definición y Epidemiología",
+        pregunta: "¿Qué es la rosácea y qué estructuras anatómicas afecta?",
+        respuesta: "<ul><li>Es una <strong>dermatosis inflamatoria crónica centrofacial</strong> que afecta las <strong>unidades pilosebáceas</strong> y los <strong>vasos sanguíneos</strong>.</li></ul>"
+      },
+      {
+        id: 43,
+        tema: "Rosácea",
+        subtema: "Definición y Epidemiología",
+        pregunta: "¿En qué grupo de edad y sexo es más frecuente la rosácea, y qué sexo predomina en las formas fimatosas?",
+        respuesta: "<ul><li><strong>Predominio general:</strong> Adultez; más frecuente en <strong>mujeres</strong> entre <strong>20 y 50 años</strong> (especialmente <strong>30 a 50 años</strong>).</li><li><strong>Formas fimatosas (ej. rinofima):</strong> Más típicas y frecuentes en <strong>hombres</strong>.</li></ul>"
+      },
+      {
+        id: 44,
+        tema: "Rosácea",
+        subtema: "Etiopatogenia y Desencadenantes",
+        pregunta: "¿Cuál es la etiología de la rosácea y qué microorganismo y factores predisponentes se han relacionado?",
+        respuesta: "<ul><li><strong>Etiología:</strong> Desconocida, con predominio de <strong>alteraciones vasomotoras</strong> e <strong>inflamación cutánea</strong>.</li><li><strong>Microorganismo asociado:</strong> Ácaro <strong><em>Demodex folliculorum</em></strong>.</li><li><strong>Otros factores relacionados:</strong> <strong>Labilidad vasomotora</strong>, <strong>predisposición genética</strong>, <strong>factores endocrinos</strong> y <strong>disbacteriosis intestinal</strong>.</li></ul>"
+      },
+      {
+        id: 45,
+        tema: "Rosácea",
+        subtema: "Etiopatogenia y Desencadenantes",
+        pregunta: "¿Cuál es la secuencia fisiopatológica progresiva que origina las lesiones de la rosácea?",
+        respuesta: "<ol><li><strong>Flushing</strong> (rubor facial)</li><li><strong>Eritema persistente</strong> (el rubor prolonga su duración con el tiempo hasta volverse permanente)</li><li><strong>Telangiectasias</strong></li><li><strong>Pápulas y pústulas</strong> (brotes vasculares e inflamatorios en la cara central)</li></ol>"
+      },
+      {
+        id: 46,
+        tema: "Rosácea",
+        subtema: "Etiopatogenia y Desencadenantes",
+        pregunta: "¿Qué factores desencadenantes provocan vasodilatación facial y rubor (flushing) en pacientes con rosácea?",
+        respuesta: "<ul><li><strong>Calor y exposición al sol</strong></li><li><strong>Alimentos condimentados / picantes</strong> y <strong>dieta</strong></li><li><strong>Bebidas calientes</strong>, <strong>café</strong> y <strong>té</strong></li><li><strong>Alcohol</strong></li><li><strong>Estímulos emocionales / estrés</strong></li></ul>"
+      },
+      {
+        id: 47,
+        tema: "Rosácea",
+        subtema: "Cuadro Clínico y Fenotipos",
+        pregunta: "¿Cuáles son las lesiones primarias de la rosácea y en qué región anatómica se localizan?",
+        respuesta: "<ul><li><strong>Lesiones primarias:</strong> <strong>Eritema persistente</strong>, <strong>telangiectasias</strong>, <strong>pápulas eritematosas</strong> y <strong>pústulas</strong>.</li><li><strong>Localización:</strong> Parte <strong>central de la cara</strong> (mejillas, nariz, frente y mentón).</li></ul>"
+      },
+      {
+        id: 48,
+        tema: "Rosácea",
+        subtema: "Cuadro Clínico y Fenotipos",
+        pregunta: "¿Cuáles son los cuatro fenotipos clínicos de la rosácea y sus manifestaciones específicas?",
+        respuesta: "<table><thead><tr><th>Fenotipo clínico</th><th>Manifestaciones características</th></tr></thead><tbody><tr><td><strong>A) Vascular</strong></td><td>• <strong>Flushing facial simétrico</strong><br>• <strong>Eritema persistente</strong><br>• <strong>Telangiectasias</strong></td></tr><tr><td><strong>B) Inflamatorio (papulopustular)</strong></td><td>• <strong>Pápulas</strong> y <strong>pústulas</strong> en mejillas, nariz, frente y mentón<br>• <strong>SIN comedones</strong></td></tr><tr><td><strong>C) Rosácea ocular</strong></td><td>• <strong>Blefaritis</strong>, <strong>conjuntivitis</strong>, <strong>ardor / ojo seco</strong><br>• <strong>Queratitis</strong>, <strong>iritis</strong> y <strong>chalazión recurrente</strong></td></tr><tr><td><strong>D) Rosácea fimatosa</strong></td><td>• <strong>Hiperplasia de las glándulas sebáceas y tejidos blandos</strong> (más típica en hombres)<br>• <strong>Rinofima</strong> (nariz bulbosa, grasosa e hipertrófica), <strong>otofima</strong>, <strong>blefarofima</strong>, <strong>mentofima</strong> y <strong>cigofima</strong></td></tr></tbody></table>"
+      },
+      {
+        id: 49,
+        tema: "Rosácea",
+        subtema: "Cuadro Clínico y Fenotipos",
+        pregunta: "¿Qué especialista debe tratar la rosácea ocular?",
+        respuesta: "<ul><li>Debe ser tratada por un <strong>oftalmólogo</strong>.</li></ul>"
+      },
+      {
+        id: 50,
+        tema: "Rosácea",
+        subtema: "Diagnóstico Diferencial",
+        pregunta: "¿Cuáles son las diferencias clínicas clave entre rosácea y acné? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<table><thead><tr><th>Característica</th><th>Rosácea</th><th>Acné</th></tr></thead><tbody><tr><td><strong>Comedones</strong></td><td><strong>AUSENTES (SIN comedones)</strong></td><td><strong>PRESENTES (lesión básica)</strong></td></tr><tr><td><strong>Distribución</strong></td><td><strong>Eritema centrofacial</strong> (mejillas, nariz, frente, mentón)</td><td>Puede afectar <strong>cara, espalda y pecho</strong></td></tr><tr><td><strong>Componente vascular</strong></td><td>Predominante (<strong>flushing, eritema persistente, telangiectasias</strong>)</td><td><strong>Menor componente vascular</strong></td></tr><tr><td><strong>Lesiones inflamatorias</strong></td><td>Pápulas y pústulas</td><td>Comedones, pápulas, pústulas, nódulos y quistes</td></tr></tbody></table>"
+      },
+      {
+        id: 51,
+        tema: "Rosácea",
+        subtema: "Tratamiento y Contraindicaciones",
+        pregunta: "¿Cuáles son las medidas generales de tratamiento indicadas en todos los pacientes con rosácea?",
+        respuesta: "<ul><li><strong>Evitar estímulos desencadenantes</strong> e <strong>irritantes locales</strong>.</li><li><strong>Fotoprotección</strong>.</li><li><strong>Cuidado suave de la piel</strong>.</li></ul>"
+      },
+      {
+        id: 52,
+        tema: "Rosácea",
+        subtema: "Tratamiento y Contraindicaciones",
+        pregunta: "¿Qué grupo farmacológico está estrictamente contraindicado en la rosácea? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li>Los <strong>corticoides tópicos</strong> están <strong>contraindicados</strong>.</li></ul>"
+      },
+      {
+        id: 53,
+        tema: "Rosácea",
+        subtema: "Tratamiento y Contraindicaciones",
+        pregunta: "¿Cuáles son los tres fármacos tópicos de elección en la rosácea?",
+        respuesta: "<ul><li><strong>Metronidazol tópico</strong> (tratamiento tópico clásico).</li><li><strong>Ácido azelaico</strong> (muy útil en la rosácea papulopustular).</li><li><strong>Ivermectina tópica</strong>.</li></ul>"
+      },
+      {
+        id: 54,
+        tema: "Rosácea",
+        subtema: "Tratamiento y Contraindicaciones",
+        pregunta: "¿Cuál es el tratamiento sistémico indicado según la gravedad de la rosácea?",
+        respuesta: "<ul><li><strong>Cuadros inflamatorios / moderados:</strong> <strong>Tetraciclinas</strong> (de elección), como <strong>doxiciclina oral a dosis subantimicrobiana</strong>, o <strong>metronidazol</strong> sistémico.</li><li><strong>Cuadros más graves:</strong> <strong>Tetraciclina por vía oral a dosis estándar</strong>.</li><li><strong>Casos refractarios o severos:</strong> <strong>Isotretinoína a dosis bajas</strong>.</li></ul>"
+      },
+      {
+        id: 55,
+        tema: "Rosácea",
+        subtema: "Tratamiento y Contraindicaciones",
+        pregunta: "¿Cuál es el tratamiento específico para las telangiectasias/eritema persistente y para el rinofima?",
+        respuesta: "<ul><li><strong>Telangiectasias / eritema persistente:</strong> Tratamiento con <strong>láser</strong>.</li><li><strong>Rinofima:</strong> <strong>Tratamiento quirúrgico</strong>.</li></ul>"
+      },
+
+      // =========================================================================
+      // 3. URTICARIA (21 REACTIVOS)
+      // =========================================================================
+      {
+        id: 56,
+        tema: "Urticaria",
+        subtema: "Definición, Epidemiología y Clasificación",
+        pregunta: "¿Qué es la urticaria y cuál es el punto de corte temporal que distingue la forma aguda de la crónica?",
+        respuesta: "<ul><li>Es una respuesta inflamatoria de piel, mucosas o ambas, detonada por antígenos o estímulos físicos (<strong>frío, presión, luz solar</strong>), caracterizada por la aparición súbita de <strong>ronchas evanescentes</strong>, <strong>angioedema</strong> o ambos, asociados a <strong>prurito</strong>.</li><li><strong>Urticaria aguda:</strong> Duración <strong>&lt; 6 semanas</strong> (≤ 6 semanas).</li><li><strong>Urticaria crónica:</strong> Duración <strong>≥ 6 semanas</strong> (&gt; 6 semanas; suele tener causa desconocida).</li></ul>"
+      },
+      {
+        id: 57,
+        tema: "Urticaria",
+        subtema: "Definición, Epidemiología y Clasificación",
+        pregunta: "¿Cuál es la incidencia, prevalencia mundial, prevalencia en México, edad media y predominio por sexo de la urticaria?",
+        respuesta: "<ul><li><strong>Incidencia a lo largo de la vida:</strong> <strong>15-25 %</strong>.</li><li><strong>Prevalencia mundial:</strong> <strong>10-20 %</strong> en urticaria aguda y <strong>1 %</strong> en urticaria crónica.</li><li><strong>Prevalencia en México:</strong> <strong>3.4 %</strong>.</li><li><strong>Edad media al diagnóstico:</strong> <strong>20-40 años</strong> (urticaria crónica espontánea más frecuente en <strong>mujeres de 30-50 años</strong>).</li><li><strong>Predominio por sexo:</strong> <strong>Femenino</strong>.</li></ul>"
+      },
+      {
+        id: 58,
+        tema: "Urticaria",
+        subtema: "Definición, Epidemiología y Clasificación",
+        pregunta: "¿Qué porcentaje de casos de urticaria se asocia a angioedema, qué porcentaje presenta manifestaciones sistémicas y cuál es su orden de frecuencia de presentación?",
+        respuesta: "<ul><li><strong>Asociación a angioedema:</strong> <strong>40 %</strong>.</li><li><strong>Manifestaciones sistémicas:</strong> <strong>25 %</strong>.</li><li><strong>Orden de frecuencia de presentación:</strong><ol><li><strong>Solo ronchas</strong> (más frecuente).</li><li><strong>Ronchas + angioedema</strong>.</li><li><strong>Solo angioedema</strong>.</li></ol></li></ul>"
+      },
+      {
+        id: 59,
+        tema: "Urticaria",
+        subtema: "Fisiopatología y Mediadores Celulares",
+        pregunta: "¿Cuáles son los dos grandes mecanismos etiológicos (inmunológicos vs. no inmunológicos) que desencadenan la urticaria?",
+        respuesta: "<ul><li><strong>Reacciones inmunológicas:</strong> Autoinmunes, dependientes de <strong>IgE</strong>, mediadas por <strong>complejos inmunológicos</strong> o dependientes del <strong>complemento y quininas</strong>.</li><li><strong>Reacciones no inmunológicas:</strong> Inductores directos de la degranulación de mastocitos, estímulos vasoactivos y fármacos.</li></ul>"
+      },
+      {
+        id: 60,
+        tema: "Urticaria",
+        subtema: "Fisiopatología y Mediadores Celulares",
+        pregunta: "¿Qué mediadores liberan los mastocitos (preformados, de nueva formación y citocinas) tras su activación y degranulación?",
+        respuesta: "<ul><li><strong>Mediadores preformados:</strong> <strong>Histamina</strong>, <strong>proteasas</strong>, <strong>proteoglicanos</strong> y <strong>TNF alfa</strong> (además de la <strong>sustancia de reacción lenta de la anafilaxia [SRS-A]</strong>).</li><li><strong>Mediadores de nueva formación:</strong> <strong>Leucotrienos cisteinilos</strong> y <strong>prostaglandina D2</strong>.</li><li><strong>Citocinas inducibles:</strong> <strong>IL-3, IL-4, IL-6, IL-8, IL-9 e IL-13</strong>.</li></ul>"
+      },
+      {
+        id: 61,
+        tema: "Urticaria",
+        subtema: "Fisiopatología y Mediadores Celulares",
+        pregunta: "¿Qué papel desempeñan los basófilos y eosinófilos en la respuesta inflamatoria de la urticaria?",
+        respuesta: "<ul><li><strong>Basófilos reclutados:</strong> Sostienen la respuesta inflamatoria al liberar <strong>histamina</strong>.</li><li><strong>Eosinófilos:</strong> Contribuyen liberando <strong>leucotrienos C4, D4, E4</strong> y la <strong>proteína básica mayor</strong>.</li></ul>"
+      },
+      {
+        id: 62,
+        tema: "Urticaria",
+        subtema: "Fisiopatología y Mediadores Celulares",
+        pregunta: "¿Qué origina la respuesta inmediata frente a la respuesta tardía en la urticaria, y cuál es el mecanismo vascular del habón?",
+        respuesta: "<ul><li><strong>Respuesta inmediata:</strong> <strong>Prurito, eritema y edema</strong> (la histamina causa vasodilatación, aumento de permeabilidad vascular y prurito).</li><li><strong>Respuesta tardía:</strong> Infiltrado celular por <strong>eosinófilos, basófilos, monocitos y linfocitos</strong>.</li><li><strong>Mecanismo vascular del habón:</strong> Fuga de plasma hacia la dermis superficial desde los <strong>capilares y vénulas poscapilares</strong>, <strong>sin fuga de células sanguíneas ni daño vascular</strong> (transitoria y autolimitada).</li></ul>"
+      },
+      {
+        id: 63,
+        tema: "Urticaria",
+        subtema: "Etiología (Aguda y Crónica)",
+        pregunta: "¿Cuáles son las causas principales de la urticaria aguda?",
+        respuesta: "<ul><li><strong>Idiopática:</strong> <strong>50 %</strong> (la causa más frecuente).</li><li><strong>Causas identificadas:</strong> Infecciones (principalmente <strong>respiratorias</strong>), medicamentos (especialmente <strong>antibióticos</strong>), alimentos (<strong>mariscos, leche, huevo</strong>) y <strong>picaduras de insectos</strong>.</li></ul>"
+      },
+      {
+        id: 64,
+        tema: "Urticaria",
+        subtema: "Etiología (Aguda y Crónica)",
+        pregunta: "¿Cómo se subclasifica la urticaria crónica y cuál es la etiología de cada subtipo?",
+        respuesta: "<table><thead><tr><th>Subtipo de urticaria crónica</th><th>Epidemiología y estímulos</th><th>Etiología específica</th></tr></thead><tbody><tr><td><strong>Urticaria crónica espontánea</strong></td><td>Más frecuente en <strong>mujeres de 30-50 años</strong></td><td>• <strong>Idiopática:</strong> <strong>70-80 %</strong> general (<strong>30 %</strong> en series específicas; frecuentemente asociada a <strong>estrés</strong>)<br>• <strong>Autoinmunidad:</strong> <strong>50 %</strong> (colagenopatías vasculares, enfermedades autoinmunes)<br>• <strong>Infecciones ocultas/concomitantes:</strong> Sinusitis, trastornos de vesícula biliar, <strong><em>Helicobacter pylori</em></strong>, candidiosis, abscesos dentales, <strong>hepatitis B y C</strong> (silente) y <strong><em>Toxocara canis</em></strong><br>• <strong>Neoplasias:</strong> Especialmente <strong>linfoma de Hodgkin</strong><br>• <strong>Complemento:</strong> <strong>Deficiencia del inhibidor de la esterasa de C1</strong> (urticaria crónica con angioedema)</td></tr><tr><td><strong>Urticaria crónica inducible</strong></td><td>Detonada por <strong>estímulos físicos específicos</strong></td><td>• <strong>Frío, calor, presión, ejercicio y luz solar</strong><br>• Incluye: <strong>urticaria solar</strong>, <strong>acuagénica</strong> y <strong>colinérgica</strong></td></tr></tbody></table>"
+      },
+      {
+        id: 65,
+        tema: "Urticaria",
+        subtema: "Cuadro Clínico, Diferencial y Escala de Severidad",
+        pregunta: "¿Cuáles son las diferencias clínicas, morfológicas, de duración y fisiopatológicas entre la roncha urticariana y el angioedema? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<table><thead><tr><th>Característica</th><th>A) Roncha (habón)</th><th>B) Angioedema</th></tr></thead><tbody><tr><td><strong>Morfología</strong></td><td>Similar a picadura de mosquito; sobreelevada, rosada/eritematosa, edematosa, <strong>palidece a la presión</strong>, <strong>centro pálido inicial</strong> y <strong>halo eritematoso</strong>; pueden coalescer en placas gigantes o anulares</td><td><strong>Tumefacción</strong> de mucosas o tejidos laxos que <strong>puede deformar</strong>; lesiones <strong>asimétricas</strong></td></tr><tr><td><strong>Duración</strong></td><td><strong>Evanescente (&lt; 24 horas)</strong></td><td><strong>Hasta 72 horas</strong></td></tr><tr><td><strong>Síntoma principal</strong></td><td><strong>Prurito</strong> (suele preceder a la lesión)</td><td><strong>Ardor, dolor</strong>, prurito variable</td></tr><tr><td><strong>Localización</strong></td><td>Piel</td><td><strong>Tejido laxo</strong> (<strong>cara frecuente</strong>); puede afectar cualquier parte del cuerpo</td></tr><tr><td><strong>Fisiopatología</strong></td><td>Vasodilatación y edema de <strong>dermis superficial</strong></td><td>Edema más profundo: <strong>dermis reticular y tejido celular subcutáneo</strong></td></tr></tbody></table>"
+      },
+      {
+        id: 66,
+        tema: "Urticaria",
+        subtema: "Cuadro Clínico, Diferencial y Escala de Severidad",
+        pregunta: "¿Qué caracteriza clínicamente a la urticaria colinérgica?",
+        respuesta: "<ul><li>Aparición de <strong>pápulas de 2-3 mm</strong> inducidas por el <strong>calor</strong> o el <strong>ejercicio</strong>.</li></ul>"
+      },
+      {
+        id: 67,
+        tema: "Urticaria",
+        subtema: "Cuadro Clínico, Diferencial y Escala de Severidad",
+        pregunta: "¿Qué entidad debe sospecharse cuando las lesiones persisten > 24 horas, cómo se confirma y qué es la vasculitis leucoclástica? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Sospecha clínica (&gt; 24 horas):</strong> <strong>Vasculitis urticariana subyacente</strong>.</li><li><strong>Confirmación diagnóstica:</strong> Requiere <strong>biopsia cutánea</strong>.</li><li><strong>Vasculitis leucoclástica:</strong> Hallazgo histológico de <strong>daño vascular</strong>; representa la <strong>expresión más grave de las reacciones de hipersensibilidad</strong> que involucran los vasos sanguíneos cutáneos.</li></ul>"
+      },
+      {
+        id: 68,
+        tema: "Urticaria",
+        subtema: "Cuadro Clínico, Diferencial y Escala de Severidad",
+        pregunta: "¿Cómo se clasifica la actividad y severidad diaria de la urticaria según el conteo de ronchas en 24 horas y el prurito?",
+        respuesta: "<ul><li><strong>Grado 0:</strong> Sin ronchas / Sin prurito.</li><li><strong>Grado 1 (Leve):</strong> <strong>&lt; 20 ronchas / 24 h</strong>; prurito no molesto.</li><li><strong>Grado 2 (Moderada):</strong> <strong>21-50 ronchas / 24 h</strong>; prurito molesto sin interferir con actividades.</li><li><strong>Grado 3 (Intensa):</strong> <strong>&gt; 50 ronchas / 24 h</strong>; prurito que interfiere con las actividades.</li></ul>"
+      },
+      {
+        id: 69,
+        tema: "Urticaria",
+        subtema: "Abordaje Diagnóstico y Referencia",
+        pregunta: "¿Cómo se establece el diagnóstico inicial de urticaria y qué parámetros de la historia clínica son clave?",
+        respuesta: "<ul><li>El diagnóstico es <strong>eminentemente clínico</strong> (interrogatorio y exploración física); <strong>no se piden laboratorios de rutina</strong>.</li><li><strong>Parámetros clave de la historia clínica:</strong> Tiempo de evolución, frecuencia, duración, distribución, tamaño, forma y desencadenantes.</li></ul>"
+      },
+      {
+        id: 70,
+        tema: "Urticaria",
+        subtema: "Abordaje Diagnóstico y Referencia",
+        pregunta: "¿Cuándo están indicadas las pruebas de alergia y qué estudios se solicitan en casos graves, refractarios o con sospecha de enfermedad asociada?",
+        respuesta: "<ul><li><strong>Pruebas de alergia / cutáneas:</strong> Cuando la historia clínica no es reveladora o en casos graves/refractarios.</li><li><strong>Laboratorios iniciales (graves, refractarios o sospecha secundaria):</strong> <strong>BHC, VSG y PCR</strong>.</li><li><strong>Enfermedad tiroidea:</strong> <strong>Perfil tiroideo</strong>, <strong>antitiroglobulina</strong> y <strong>antiperoxidasa</strong>.</li><li><strong>Vasculitis / colagenopatía:</strong> <strong>BHC, RFA, ANA, EGO</strong> y <strong>biopsia</strong>.</li><li><strong>Infecciones ocultas:</strong> <strong>VHB, VHC</strong>, y búsqueda intencionada de <strong>hepatitis B, hepatitis C, <em>Helicobacter pylori</em> y <em>Toxocara canis</em></strong>.</li></ul>"
+      },
+      {
+        id: 71,
+        tema: "Urticaria",
+        subtema: "Abordaje Diagnóstico y Referencia",
+        pregunta: "¿Cuáles son los seis criterios de referencia y los parámetros de seguimiento clínico en el paciente con urticaria?",
+        respuesta: "<ul><li><strong>Criterios de referencia:</strong><ol><li><strong>Urticaria crónica refractaria</strong>.</li><li><strong>Angioedema severo</strong>.</li><li><strong>Sospecha de vasculitis</strong>.</li><li><strong>Anafilaxia</strong>.</li><li><strong>Necesidad de inmunomoduladores</strong>.</li><li><strong>Sospecha de autoinmunidad</strong>.</li></ol></li><li><strong>Seguimiento clínico:</strong> Vigilar <strong>respuesta clínica</strong>, <strong>frecuencia de ronchas</strong>, <strong>prurito</strong> y <strong>necesidad de escalamiento</strong>.</li></ul>"
+      },
+      {
+        id: 72,
+        tema: "Urticaria",
+        subtema: "Tratamiento Escalonado, Dosis y Urgencias",
+        pregunta: "¿Cuál es la secuencia escalonada de tratamiento en la urticaria aguda leve-moderada y qué opciones establece la GPC si persiste 1-4 semanas?",
+        respuesta: "<ul><li><strong>Paso 1:</strong> Eliminar el antígeno o estímulo desencadenante.</li><li><strong>Paso 2 (Primera línea):</strong> <strong>Antihistamínicos H1 de 2ª generación</strong> (<strong>cetirizina, loratadina, desloratadina, levocetirizina</strong>) o antihistamínicos orales clásicos (<strong>difenhidramina, hidroxicina</strong>); en caso de persistencia, <strong>antagonistas de leucotrienos</strong>.</li><li><strong>Paso 3 (Exacerbaciones o cuadros severos):</strong> <strong>Corticoides sistémicos</strong> (<strong>prednisona, triamcinolona, dexametasona</strong>) por vía oral durante <strong>3-7 días</strong>.</li><li><strong>Si persiste por 1-4 semanas (GPC):</strong> Considerar <strong>ciclosporina A</strong>, <strong>dapsona</strong>, <strong>omalizumab</strong> y <strong>antagonistas de los receptores H2</strong>.</li></ul>"
+      },
+      {
+        id: 73,
+        tema: "Urticaria",
+        subtema: "Tratamiento Escalonado, Dosis y Urgencias",
+        pregunta: "¿Cuáles son las dosis pediátricas, dosis en adultos y notas farmacológicas de los antihistamínicos H1 de 2ª generación en la urticaria?",
+        respuesta: "<table><thead><tr><th>Fármaco</th><th>Dosis pediátrica</th><th>Dosis en adultos</th><th>Notas farmacológicas</th></tr></thead><tbody><tr><td><strong>Cetirizina</strong></td><td>• <strong>2-6 años:</strong> <strong>2.5 mg c/12 h</strong><br>• <strong>7-12 años:</strong> <strong>5 mg c/12 h</strong></td><td><strong>10 mg/día</strong></td><td>Metabolismo hepático ~40 %, excreción renal ~70 %; <strong>puede causar más somnolencia</strong></td></tr><tr><td><strong>Desloratadina</strong></td><td>• <strong>1-5 años:</strong> <strong>1.25-1.5 mg/día</strong> (según formulación)<br>• <strong>6-11 años:</strong> <strong>2.5 mg/día</strong></td><td><strong>5 mg/día</strong></td><td>—</td></tr><tr><td><strong>Loratadina</strong></td><td>• <strong>&lt; 30 kg:</strong> <strong>5 mg/día</strong><br>• <strong>≥ 30 kg:</strong> <strong>10 mg/día</strong></td><td><strong>10 mg/día</strong></td><td>—</td></tr><tr><td><strong>Levocetirizina</strong></td><td>• <strong>2-6 años:</strong> <strong>1.25-2.5 mg/día</strong> (según formulación)<br>• <strong>7-12 años:</strong> <strong>5 mg/día</strong></td><td><strong>5 mg/día</strong></td><td><strong>Excreción urinaria importante</strong></td></tr></tbody></table>"
+      },
+      {
+        id: 74,
+        tema: "Urticaria",
+        subtema: "Tratamiento Escalonado, Dosis y Urgencias",
+        pregunta: "¿Cuál es el algoritmo escalonado de 4 pasos en el tratamiento de la urticaria crónica y qué alternativas contempla la GPC? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Base del tratamiento:</strong> <strong>Antihistamínicos H1 de 2ª generación</strong> (cetirizina, fexofenadina; duración orientativa: hasta <strong>3 meses</strong>), solos o combinados con <strong>montelukast</strong> o con <strong>antagonistas de receptores H2</strong>.<ul><li><strong>Paso 1:</strong> <strong>AH1 de 2ª generación a dosis convencional</strong> (evaluar respuesta en <strong>2-4 semanas</strong>).</li><li><strong>Paso 2:</strong> <strong>Aumentar dosis hasta 4 veces</strong>.</li><li><strong>Paso 3:</strong> <strong>Agregar omalizumab</strong> (debe indicarse <strong>antes que ciclosporina</strong>).</li><li><strong>Paso 4:</strong> <strong>Ciclosporina</strong> (último escalón para casos graves refractarios).</li></ul></li><li><strong>Corticoides en urticaria crónica:</strong> Solo a <strong>dosis bajas / cursos cortos</strong> para evitar efectos adversos crónicos (<strong>hiperglucemia, osteoporosis, supresión suprarrenal</strong>).</li></ul>"
+      },
+      {
+        id: 75,
+        tema: "Urticaria",
+        subtema: "Tratamiento Escalonado, Dosis y Urgencias",
+        pregunta: "¿Cuál es el mecanismo de acción y la vía/frecuencia de administración del omalizumab en la urticaria crónica refractaria?",
+        respuesta: "<ul><li><strong>Mecanismo de acción:</strong> <strong>Anticuerpo monoclonal anti-IgE</strong>.</li><li><strong>Posología:</strong> Administración <strong>subcutánea cada 4 semanas</strong>.</li></ul>"
+      },
+      {
+        id: 76,
+        tema: "Urticaria",
+        subtema: "Tratamiento Escalonado, Dosis y Urgencias",
+        pregunta: "¿Cuál es el protocolo completo de manejo en caso de anafilaxia por urticaria?",
+        respuesta: "<ul><li><strong>Fármaco clave inicial:</strong> <strong>Adrenalina / epinefrina acuosa</strong> (revierte broncoespasmo, vasodilatación y edema laríngeo).</li><li><strong>Secuencia ABC:</strong> <strong>Intubación, oxígeno, epinefrina acuosa y expansores de volumen</strong>.</li><li><strong>Corticoides intravenosos:</strong> <strong>Metilprednisolona</strong>.</li><li><strong>Bloqueo dual de histamina (H1 + H2):</strong> <strong>Difenhidramina</strong> con <strong>famotidina</strong>.</li></ul>"
+      },
+
+      // =========================================================================
+      // 4. DERMATITIS ATÓPICA (23 REACTIVOS)
+      // =========================================================================
+      {
+        id: 77,
+        tema: "Dermatitis Atópica",
+        subtema: "Definición, Terminología y Epidemiología",
+        pregunta: "¿Qué es la dermatitis atópica (DA) y qué otras denominaciones recibe internacionalmente?",
+        respuesta: "<ul><li>Es una <strong>enfermedad inflamatoria recurrente crónica de la piel</strong>, asociada con <strong>eritema</strong>, <strong>placas escamosas con trasudado</strong> en frente, cara, cuello, manos y áreas de flexión, además de <strong>prurito grave</strong>.</li><li><strong>Otras denominaciones:</strong> <strong>Neurodermitis</strong>, <strong>atopia constitucional</strong> y <strong>eczema atópico</strong>; en Europa se denomina <strong>síndrome de eccema/dermatitis atópica</strong> (clasificado en formas <strong>alérgicas [asociadas a IgE]</strong> y <strong>no alérgicas</strong>).</li></ul>"
+      },
+      {
+        id: 78,
+        tema: "Dermatitis Atópica",
+        subtema: "Definición, Terminología y Epidemiología",
+        pregunta: "¿Cuál es la prevalencia de la dermatitis atópica por grupo etario y qué porcentaje persiste en la edad adulta según la GPC?",
+        respuesta: "<ul><li><strong>Población general:</strong> <strong>2-5 %</strong>.</li><li><strong>Población pediátrica:</strong> <strong>10-20 %</strong>.</li><li><strong>Adultos:</strong> <strong>1-3 %</strong> (aunque la <strong>GPC</strong> indica que la enfermedad persiste en la edad adulta en <strong>60-70 %</strong> de los casos).</li></ul>"
+      },
+      {
+        id: 79,
+        tema: "Dermatitis Atópica",
+        subtema: "Etiopatogenia e Inmunología",
+        pregunta: "¿Qué mutación genética explica la disfunción de barrera cutánea en la dermatitis atópica y en qué porcentaje de casos se presenta?",
+        respuesta: "<ul><li>Mutaciones en la <strong>filagrina</strong> (que también provocan <strong>ictiosis vulgar</strong>), causantes de la disfunción de barrera epidérmica en aproximadamente el <strong>50 %</strong> de los casos.</li></ul>"
+      },
+      {
+        id: 80,
+        tema: "Dermatitis Atópica",
+        subtema: "Etiopatogenia e Inmunología",
+        pregunta: "¿Qué papel desempeñan las células de Langerhans, la IgE y la autorreactividad frente a <em>Malassezia sympodialis</em> en la patogenia?",
+        respuesta: "<ul><li><strong>Inmunidad celular y humoral:</strong> Las <strong>células de Langerhans epidérmicas</strong> expresan receptores de IgE de alta y baja afinidad, colaborando con linfocitos T coadyuvantes y aumentando la producción de <strong>IgE</strong> y citocinas.</li><li><strong>Autorreactividad:</strong> Se postula autorreactividad hacia la <strong>superóxido-dismutasa de manganeso (MnSOD) humana</strong> tras la exposición a la MnSOD de <strong><em>Malassezia sympodialis</em></strong>.</li></ul>"
+      },
+      {
+        id: 81,
+        tema: "Dermatitis Atópica",
+        subtema: "Etiopatogenia e Inmunología",
+        pregunta: "¿Cuál es el perfil de citocinas predominante en la fase aguda frente a la fase crónica de la dermatitis atópica?",
+        respuesta: "<ul><li><strong>Fase aguda:</strong> Perfil de linfocitos <strong>TH2</strong> (<strong>IL-4, IL-5 e IL-13</strong>), además de elevación de <strong>proteína catiónica eosinofílica (ECP)</strong> e <strong>IL-16</strong>.</li><li><strong>Fase crónica:</strong> Perfil <strong>TH1/0</strong> (<strong>IFN-γ, IL-12 y GM-CSF</strong>).</li><li><strong>Inmunorregulación:</strong> La <strong>IL-10</strong> cumple un papel inmunorregulador importante en el eczema atópico y no-atópico.</li></ul>"
+      },
+      {
+        id: 82,
+        tema: "Dermatitis Atópica",
+        subtema: "Etiopatogenia e Inmunología",
+        pregunta: "¿Qué evento celular origina la espongiosis del eczema y qué tipos de hipersensibilidad están involucrados en la DA?",
+        respuesta: "<ul><li><strong>Evento crucial para espongiosis:</strong> La <strong>apoptosis de los queratinocitos</strong>.</li><li><strong>Vías inmunes involucradas:</strong> Reacción <strong>celular o tipo IV</strong> y reacción <strong>tipo I</strong> con elevación de <strong>IgE</strong> y respuesta humoral.</li><li><strong>Características distintivas:</strong> Resolución espontánea, susceptibilidad a padecimientos alérgicos y perfil inmunológico característico en piel lesionada y sangre periférica.</li></ul>"
+      },
+      {
+        id: 83,
+        tema: "Dermatitis Atópica",
+        subtema: "Fases Clínicas, Factores Exacerbantes e Infecciones",
+        pregunta: "¿Cuáles son las características clínicas, edad de inicio y duración de la fase infantil de la dermatitis atópica?",
+        respuesta: "<ul><li><strong>Edad de inicio y duración:</strong> Comienza entre el <strong>nacimiento y los 6 meses de edad</strong>, con duración aproximada de <strong>2-3 años</strong>.</li><li><strong>Morfología:</strong> Pápulas eritematosas y pruriginosas con <strong>placas que trasudan y se encostran</strong>.</li><li><strong>Distribución:</strong> <strong>Mejillas, frente, cuero cabelludo, torso y superficies extensoras</strong> de las extremidades, típicamente de forma <strong>simétrica</strong>.</li><li><strong>Asociaciones y factores no significativos:</strong> Muchos casos presentan concurrentemente <strong>dermatitis seborreica</strong> en cuero cabelludo y áreas intertriginosas. <strong>No existe asociación estadísticamente significativa</strong> con lactancia materna exclusiva, introducción de alimentos sólidos, probióticos ni aceites.</li></ul>"
+      },
+      {
+        id: 84,
+        tema: "Dermatitis Atópica",
+        subtema: "Fases Clínicas, Factores Exacerbantes e Infecciones",
+        pregunta: "¿Cuáles son las características clínicas, localización y pronóstico de la fase de niñez de la dermatitis atópica?",
+        respuesta: "<ul><li><strong>Rango de edad:</strong> Entre los <strong>4 y 10 años</strong>.</li><li><strong>Morfología y distribución:</strong> Pápulas secas e intensamente pruriginosas en parches circunscritos y descamados en <strong>muñecas, tobillos y fosas antecubitales y poplíteas</strong>; lesiones crónicas muestran <strong>liquenificación</strong>, con frecuente resequedad/agrietamiento de <strong>palmas y plantas</strong> e <strong>infecciones secundarias</strong>.</li><li><strong>Pronóstico:</strong> El <strong>75 %</strong> mejora entre los <strong>10 y 14 años</strong>, y el resto desarrolla dermatitis crónica.</li></ul>"
+      },
+      {
+        id: 85,
+        tema: "Dermatitis Atópica",
+        subtema: "Fases Clínicas, Factores Exacerbantes e Infecciones",
+        pregunta: "¿Cuáles son las características clínicas de la fase adulta de la dermatitis atópica y qué microorganismos colonizan o infectan con mayor frecuencia?",
+        respuesta: "<ul><li><strong>Inicio y distribución:</strong> Comienza a los <strong>12 años</strong> y continúa indefinidamente; afecta principalmente <strong>áreas flexoras del cuello y extremidades</strong> (ocasionalmente superficies extensoras), con <strong>liquenificación</strong> evidente.</li><li><strong>Colonización bacteriana:</strong> El <strong>90 %</strong> de los casos presenta colonización por <strong><em>Staphylococcus aureus</em></strong> durante las exacerbaciones.</li><li><strong>Susceptibilidad viral:</strong> Mayor susceptibilidad a infecciones por <strong>virus herpes simple (VHS)</strong> y <strong>molusco contagioso</strong>.</li></ul>"
+      },
+      {
+        id: 86,
+        tema: "Dermatitis Atópica",
+        subtema: "Fases Clínicas, Factores Exacerbantes e Infecciones",
+        pregunta: "¿Qué factores provocan recaídas y exacerbaciones en la dermatitis atópica según la GPC?",
+        respuesta: "<ul><li><strong>Irritantes:</strong> Jabones detergentes, champú, jabón de burbujas, gel y jabones líquidos.</li><li><strong>Infecciones de la piel.</strong></li><li><strong>Alérgenos:</strong> Inhalación de alérgenos o ingesta de alimentos potencialmente alergénicos (<strong>leche de vaca, huevo, cacahuates</strong>).</li></ul>"
+      },
+      {
+        id: 87,
+        tema: "Dermatitis Atópica",
+        subtema: "Diagnóstico y Criterios",
+        pregunta: "¿Cómo se diagnostica la dermatitis atópica en menores de 16 años según los criterios incluidos en la GPC?",
+        respuesta: "<ul><li><strong>Requisito obligatorio:</strong> El niño debe presentar <strong>piel seca con prurito</strong> <strong>+</strong> <strong>≥ 3</strong> de los siguientes 5 criterios:<ol><li><strong>Dermatitis en áreas de flexión</strong>, que involucra el área de flexión de los codos y la parte posterior de las rodillas.</li><li><strong>Dermatitis visible en mejillas o en áreas extensoras</strong> en niños con edad <strong>≤ 18 meses</strong>.</li><li><strong>Historia personal de dermatitis en áreas de flexión</strong> (dermatitis en mejillas o en áreas extensoras en niños con edad <strong>≤ 18 meses</strong>).</li><li><strong>Historia personal de piel seca</strong> durante los <strong>últimos 12 meses</strong>.</li><li><strong>Historia personal de asma o rinitis alérgica</strong> o historia de <strong>enfermedad atópica en familiares de primer grado</strong> en niños <strong>menores de 4 años</strong>.</li></ol></li></ul>"
+      },
+      {
+        id: 88,
+        tema: "Dermatitis Atópica",
+        subtema: "Diagnóstico y Criterios",
+        pregunta: "¿Cuál es la sensibilidad/especificidad de los criterios de Hanifin y Rajka, cuántos criterios se requieren y cuáles son los criterios mayores?",
+        respuesta: "<ul><li><strong>Rendimiento diagnóstico:</strong> <strong>Sensibilidad de 96.4 %</strong> y <strong>especificidad de 93.75 %</strong>.</li><li><strong>Requisito diagnóstico:</strong> Deben encontrarse <strong>≥ 3 criterios mayores</strong> y <strong>≥ 3 criterios menores</strong> (la biopsia cutánea no es necesaria de rutina, pero ayuda a discriminar otros trastornos en el adulto).</li><li><strong>Criterios mayores (6):</strong><ol><li><strong>Prurito</strong></li><li><strong>Morfología y distribución típicas</strong></li><li><strong>Liquenificación flexural en adultos</strong></li><li><strong>Involucramiento facial y extensor en infantes y niños</strong></li><li><strong>Dermatitis crónica o recurrente de forma crónica</strong></li><li><strong>Historia personal o familiar de atopia</strong> (asma, rinitis alérgica, dermatitis atópica)</li></ol></li></ul>"
+      },
+      {
+        id: 89,
+        tema: "Dermatitis Atópica",
+        subtema: "Diagnóstico y Criterios",
+        pregunta: "¿Cuáles son los 22 criterios menores de Hanifin y Rajka para el diagnóstico de dermatitis atópica?",
+        respuesta: "<ul><li><strong>Cataratas (anterior-subcapsular)</strong>, <strong>queilitis</strong>, <strong>conjuntivitis recurrente</strong></li><li><strong>Eczema, acentuación perifolicular</strong>, <strong>palidez o eritema facial</strong></li><li><strong>Intolerancia alimenticia</strong>, <strong>dermatitis de las manos</strong> (no-alérgica, irritativa)</li><li><strong>Ictiosis</strong>, <strong>elevación de IgE</strong>, <strong>reactividad inmediata (tipo I)</strong> a las pruebas cutáneas</li><li><strong>Infecciones cutáneas</strong> por <em>S. aureus</em> o virus herpes simple</li><li><strong>Pliegues infraorbitarios (líneas Dennie-Morgan)</strong>, <strong>prurito al sudar</strong></li><li><strong>Queratocono</strong>, <strong>queratosis pilar</strong>, <strong>dermatitis de los pezones</strong></li><li><strong>Oscurecimiento orbitario</strong>, <strong>hiperlinearidad palmar</strong>, <strong>pitiriasis alba</strong></li><li><strong>Dermografismo blanco</strong>, <strong>intolerancia a la lana</strong> y <strong>xerosis</strong></li></ul>"
+      },
+      {
+        id: 90,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento No Farmacológico y Tópico (GPC)",
+        pregunta: "¿Cuáles son las metas terapéuticas y las intervenciones básicas no farmacológicas establecidas en la GPC para la DA?",
+        respuesta: "<ul><li><strong>Metas terapéuticas:</strong> Alivio sintomático, prevención de complicaciones (infecciones y recaídas) e institución de un manejo integral (cuidado de la piel, tratamiento antiinflamatorio e identificación de factores detonadores).</li><li><strong>Intervenciones básicas:</strong> Eliminación o evitación de los factores predisponentes, hidratación y lubricación de la piel (incluso en la piel que no luce afectada), alivio del prurito e interrupción del ciclo de prurito-rascado, normalización de los patrones de sueño-vigilia y uso intermitente de esteroides tópicos.</li></ul>"
+      },
+      {
+        id: 91,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento No Farmacológico y Tópico (GPC)",
+        pregunta: "¿Cuál es la piedra angular del tratamiento de la dermatitis atópica y qué indicaciones exactas de baño y emolientes recomienda la GPC?",
+        respuesta: "<ul><li><strong>Piedra angular del tratamiento:</strong> Los <strong>emolientes</strong>, al restaurar la función de barrera cutánea (deben aplicarse incluso en la piel aparentemente sana).</li><li><strong>Técnica de baño:</strong> Baños de <strong>5-10 minutos</strong> con <strong>jabones hipoalergénicos y sin fragancias</strong>.</li><li><strong>Tipos de emolientes recomendados tras el baño:</strong><ul><li><strong>Emolientes suavizantes:</strong> <strong>Glicerol</strong>.</li><li><strong>Emolientes humectantes:</strong> <strong>Urea</strong>, <strong>ácido láctico</strong>.</li></ul></li></ul>"
+      },
+      {
+        id: 92,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento No Farmacológico y Tópico (GPC)",
+        pregunta: "¿Cuándo se indica el tratamiento antiinflamatorio tópico, qué fármacos se utilizan y cuál es la diferencia entre manejo reactivo y proactivo?",
+        respuesta: "<ul><li><strong>Indicación:</strong> Ante el fracaso del tratamiento no farmacológico.</li><li><strong>Fármacos:</strong> <strong>Corticoides tópicos</strong> (<strong>hidrocortisona, fluocinolona</strong>) o <strong>inhibidores de la calcineurina</strong> (<strong>pimecrólimus, tacrólimus</strong>).</li><li><strong>Modalidades de uso:</strong><ul><li><strong>Reactivo:</strong> Sobre la piel involucrada por los brotes, hasta su resolución (los corticoides tópicos en cursos breves son primera línea para controlar exacerbaciones).</li><li><strong>Proactivo:</strong> De forma preventiva sobre las zonas habitualmente afectadas, <strong>1 o 2 veces a la semana</strong>, a la par del tratamiento emoliente.</li></ul></li></ul>"
+      },
+      {
+        id: 93,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento No Farmacológico y Tópico (GPC)",
+        pregunta: "¿Cómo se clasifica y trata la dermatitis atópica por estadios de gravedad según el Cuadro 5 de la GPC?",
+        respuesta: "<table><thead><tr><th>Estadio</th><th>Manifestaciones clínicas</th><th>Tratamiento indicado</th></tr></thead><tbody><tr><td><strong>Limpia</strong></td><td>Piel normal, sin evidencia de dermatitis activa</td><td>• <strong>Emolientes</strong></td></tr><tr><td><strong>Leve</strong></td><td>Áreas de piel seca, prurito infrecuente (con o sin áreas pequeñas de enrojecimiento)</td><td>• <strong>Emolientes</strong><br>• <strong>Corticoides tópicos de acción leve</strong></td></tr><tr><td><strong>Moderada</strong></td><td>Áreas de piel seca, prurito frecuente con enrojecimiento (con o sin escoriación localizada en piel engrosada)</td><td>• <strong>Emolientes</strong><br>• <strong>Corticoides tópicos de acción moderada</strong><br>• <strong>Inhibidores de calcineurina</strong></td></tr><tr><td><strong>Grave</strong></td><td>Áreas extensas de piel seca, prurito incesante con enrojecimiento (con o sin escoriación), piel engrosada, sangrado, eczema, fisuras y alteración de la pigmentación</td><td>• <strong>Emolientes</strong><br>• <strong>Corticoides tópicos de acción potente</strong><br>• <strong>Inhibidores de calcineurina</strong></td></tr></tbody></table>"
+      },
+      {
+        id: 94,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento No Farmacológico y Tópico (GPC)",
+        pregunta: "¿En qué situaciones está contraindicado el uso de corticoides tópicos en la DA y cómo se tratan el prurito intenso y las sobreinfecciones? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Contraindicación de corticoides tópicos:</strong> En caso de <strong>infección bacteriana</strong> o infección por <strong>virus herpes simple</strong>.</li><li><strong>Tratamiento de infecciones bacterianas (frecuentemente por <em>Staphylococcus aureus</em>):</strong> Antibióticos como <strong>mupirocina</strong> o <strong>cefalexina</strong>.</li><li><strong>Tratamiento del prurito intenso:</strong> <strong>Antihistamínicos sedantes</strong> (<strong>loratadina, clorfeniramina o hidroxicina</strong>).</li></ul>"
+      },
+      {
+        id: 95,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento Sistémico y Biológicos",
+        pregunta: "¿Cuándo se recomienda el tratamiento sistémico en la DA y cuáles son los agentes de primera y segunda línea?",
+        respuesta: "<ul><li><strong>Indicación:</strong> Cuando el tratamiento tópico no es considerado eficaz (la selección depende de la edad, comorbilidades, respuesta previa y posibilidad de embarazo).</li><li><strong>Primera línea sistémica:</strong> <strong>Corticoides sistémicos</strong> y <strong>ciclosporina A</strong>.</li><li><strong>Segunda línea sistémica:</strong> <strong>Azatioprina</strong>, <strong>metotrexato</strong>, <strong>micofenolato mofetilo</strong> y <strong>dupilumab</strong>.</li></ul>"
+      },
+      {
+        id: 96,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento Sistémico y Biológicos",
+        pregunta: "¿Cuál es el mecanismo de acción, población recomendada, tiempo de respuesta y efectos adversos del dupilumab?",
+        respuesta: "<ul><li><strong>Mecanismo de acción:</strong> Anticuerpo monoclonal dirigido contra <strong>IL-4 e IL-13</strong>.</li><li><strong>Población recomendada:</strong> Uso en <strong>adultos</strong>.</li><li><strong>Tiempo de respuesta:</strong> <strong>4-6 semanas</strong>.</li><li><strong>Perfil de toxicidad:</strong> Manejable (<strong>reacción en el sitio de inyección, conjuntivitis, cefalea</strong>).</li></ul>"
+      },
+      {
+        id: 97,
+        tema: "Dermatitis Atópica",
+        subtema: "Tratamiento Sistémico y Biológicos",
+        pregunta: "¿Qué otras terapias biológicas o dirigidas de nueva generación existen para el tratamiento sistémico de la dermatitis atópica?",
+        respuesta: "<ul><li><strong>Apremilast:</strong> Inhibidor de la <strong>fosfodiesterasa 4 (PDE4)</strong>.</li><li><strong>Nemolizumab:</strong> <strong>Anti-receptor A de IL-31</strong>.</li><li><strong>Tralokinumab:</strong> <strong>Anti-IL-13</strong>.</li><li><strong>Lebrikizumab:</strong> <strong>Anti-IL-13</strong>.</li></ul>"
+      },
+      {
+        id: 98,
+        tema: "Dermatitis Atópica",
+        subtema: "Pronóstico y Complicaciones",
+        pregunta: "¿Qué factor se asocia a mejor pronóstico en la DA y cuáles son los siete factores de pronóstico desfavorable según la GPC?",
+        respuesta: "<ul><li><strong>Factor de mejor pronóstico:</strong> Comenzar el padecimiento en el <strong>primer año de vida</strong>.</li><li><strong>Factores de pronóstico desfavorable (Cuadro 6 GPC):</strong><ol><li><strong>Persistencia de la xerosis y prurito durante la adultez</strong>.</li><li><strong>Dermatitis diseminada en la niñez</strong>.</li><li><strong>Rinitis alérgica asociada</strong>.</li><li><strong>Historia familiar de DA</strong>.</li><li><strong>Asma bronquial asociado</strong>.</li><li><strong>Inicio a una edad &gt; 2 años</strong>.</li><li><strong>Sexo femenino</strong>.</li></ol></li></ul>"
+      },
+      {
+        id: 99,
+        tema: "Dermatitis Atópica",
+        subtema: "Pronóstico y Complicaciones",
+        pregunta: "¿Qué complicaciones oculares e infecciosas graves pueden desarrollarse en pacientes con dermatitis atópica?",
+        respuesta: "<ul><li><strong>Complicaciones oculares (asociadas a la presencia de lesiones faciales):</strong> <strong>Catarata</strong> y <strong>desprendimiento retiniano</strong>.</li><li><strong>Complicaciones infecciosas graves:</strong> Sobreinfección <strong>bacteriana</strong> o infección diseminada por <strong>virus herpes simple</strong>.</li></ul>"
+      },
+
+      // =========================================================================
+      // 5. DERMATITIS SEBORREICA (15 REACTIVOS)
+      // =========================================================================
+      {
+        id: 100,
+        tema: "Dermatitis Seborreica",
+        subtema: "Definición, Epidemiología y Asociaciones",
+        pregunta: "¿Qué es la dermatitis seborreica (DS) y cuáles son sus síntomas cardinales?",
+        respuesta: "<ul><li>Es un <strong>trastorno inflamatorio crónico de la piel</strong> que afecta las <strong>zonas seborreicas</strong> de la superficie cutánea, provocando <strong>eritema, descamación, prurito y ardor</strong>.</li></ul>"
+      },
+      {
+        id: 101,
+        tema: "Dermatitis Seborreica",
+        subtema: "Definición, Epidemiología y Asociaciones",
+        pregunta: "¿Cuál es la distribución etaria, prevalencia en adultos, predominio por sexo y etnia de la dermatitis seborreica?",
+        respuesta: "<ul><li><strong>Infancia:</strong> Muy frecuente en los <strong>primeros meses de vida</strong>, reduciendo su frecuencia notablemente <strong>después de los 3 años</strong>.</li><li><strong>Adultos:</strong> Afecta entre <strong>2.3 % y 7 %</strong> de la población adulta, con picos máximos en la <strong>adolescencia o adultez temprana</strong> y en el grupo de <strong>40-60 años</strong>.</li><li><strong>Sexo y etnia:</strong> Más frecuente en <strong>varones</strong>; distribución equitativa entre grupos étnicos.</li></ul>"
+      },
+      {
+        id: 102,
+        tema: "Dermatitis Seborreica",
+        subtema: "Definición, Epidemiología y Asociaciones",
+        pregunta: "¿Con qué infecciones, enfermedades neuropsiquiátricas y síndromes sistémicos se asocia una mayor incidencia de DS?",
+        respuesta: "<ul><li><strong>Infección por VIH:</strong> Especialmente con conteos de <strong>linfocitos T CD4+ de 200-500/mm³</strong> (también <strong>hepatitis C</strong>).</li><li><strong>Enfermedad de Parkinson y condiciones neuropsiquiátricas:</strong> Parkinsonismo inducido por neurolépticos, epilepsia, discinesia tardía, lesiones traumáticas del cerebro o médula, amiloidosis familiar con polineuropatía, parálisis facial y depresión.</li><li><strong>Otras condiciones sistémicas y genéticas:</strong> <strong>Pancreatitis crónica etílica</strong>, <strong>trisomía 21</strong>, <strong>síndrome cardio-facio-cutáneo</strong>, <strong>enfermedad de Hailey-Hailey</strong> y <strong>cánceres del tracto aerodigestivo superior</strong>.</li></ul>"
+      },
+      {
+        id: 103,
+        tema: "Dermatitis Seborreica",
+        subtema: "Fisiopatología y Factores Desencadenantes",
+        pregunta: "¿Cuál es el papel de <em>Malassezia</em> y los andrógenos en la fisiopatología de la dermatitis seborreica?",
+        respuesta: "<ul><li><strong>Microorganismos implicados:</strong> Especies de <em>Malassezia</em> productoras de lipasa (<strong><em>M. restricta</em></strong> y <strong><em>M. globosa</em></strong>); los andrógenos modifican la secreción sebácea favoreciendo su crecimiento.</li><li><strong>Naturaleza del cuadro:</strong> <strong>No es una enfermedad infecciosa</strong>, sino una <strong>reacción inflamatoria de la piel a un hongo saprófito</strong>.</li><li><strong>Cascada inflamatoria:</strong> La acción de la lipasa genera <strong>ácidos grasos libres y radicales libres de oxígeno</strong>, provocando inflamación irritativa o inmunológica, <strong>disfunción de la barrera epidérmica</strong> y mayor entrada de productos de <em>Malassezia</em>.</li></ul>"
+      },
+      {
+        id: 104,
+        tema: "Dermatitis Seborreica",
+        subtema: "Fisiopatología y Factores Desencadenantes",
+        pregunta: "¿Qué fármacos y factores ambientales o personales desencadenan brotes y exacerbaciones de dermatitis seborreica?",
+        respuesta: "<ul><li><strong>Fármacos desencadenantes:</strong> <strong>Antineoplásicos</strong>, <strong>cimetidina</strong>, <strong>clorpromazina</strong>, <strong>haloperidol</strong>, <strong>fenotiazinas</strong> e <strong>interferón alfa</strong>.</li><li><strong>Factores ambientales y conductuales:</strong> <strong>Invierno</strong> (cambios estacionales), <strong>estrés emocional</strong> (periodos de tensión), <strong>consumo de etanol</strong>, <strong>higiene defectuosa</strong>, uso de cosméticos y el <strong>uso de cubrebocas</strong> (documentado durante la pandemia de COVID-19).</li></ul>"
+      },
+      {
+        id: 105,
+        tema: "Dermatitis Seborreica",
+        subtema: "Cuadro Clínico, Topografía y Complicaciones",
+        pregunta: "¿Cuáles son las características morfológicas y la distribución anatómica clásica de la dermatitis seborreica?",
+        respuesta: "<ul><li><strong>Morfología:</strong> <strong>Placas eritematosas delimitadas</strong>, de extensión variable, con <strong>descamación blanquecina o amarillenta de aspecto graso</strong> y <strong>ardor</strong> (suelen ser <strong>simétricas</strong> y pueden lucir <strong>hipopigmentadas</strong> en piel oscura).</li><li><strong>Distribución seborreica:</strong> Cuero cabelludo, cejas, espacio interciliar, pliegues nasogenianos y nasolabiales, labio superior, barba, borde libre de los párpados, zona retroauricular, pabellón auricular y conducto auditivo externo, zonas intermamaria e interescapular, y pliegues axilares e inguinales.</li></ul>"
+      },
+      {
+        id: 106,
+        tema: "Dermatitis Seborreica",
+        subtema: "Cuadro Clínico, Topografía y Complicaciones",
+        pregunta: "¿Cuál es el patrón clínico característico de la dermatitis seborreica en el neonato?",
+        respuesta: "<ul><li>Presenta un <strong>patrón bipolar</strong>, con afectación del <strong>cuero cabelludo</strong> y de las <strong>nalgas</strong>.</li></ul>"
+      },
+      {
+        id: 107,
+        tema: "Dermatitis Seborreica",
+        subtema: "Cuadro Clínico, Topografía y Complicaciones",
+        pregunta: "¿Cuáles son las formas clínicas localizadas más frecuentes y sus complicaciones locales?",
+        respuesta: "<ul><li><strong>Cuero cabelludo (caspa):</strong> Es la <strong>forma más común</strong> de DS; las variantes inflamatorias con placas eritematosas y descamación tosca pueden confundirse con <strong>psoriasis del cuero cabelludo</strong>.</li><li><strong>Blefaritis seborreica:</strong> Es la <strong>forma más frecuente de blefaritis crónica</strong> y puede acompañarse de <strong>conjuntivitis</strong>.</li><li><strong>Conducto auditivo externo:</strong> Puede sobreinfectarse y producir una <strong>otitis externa</strong>.</li><li><strong>Pliegues:</strong> Muestra lesiones <strong>fisuradas y exudativas con costras</strong>.</li></ul>"
+      },
+      {
+        id: 108,
+        tema: "Dermatitis Seborreica",
+        subtema: "Cuadro Clínico, Topografía y Complicaciones",
+        pregunta: "¿Qué características tiene la eritrodermia por dermatitis seborreica y cómo se manifiesta la DS asociada al VIH?",
+        respuesta: "<ul><li><strong>Eritrodermia por DS:</strong> Complicación muy rara en la que las lesiones cubren el <strong>80 % de la superficie cutánea</strong>, acompañadas de manifestaciones sistémicas (<strong>fiebre, adenopatías, taquicardia</strong>).</li><li><strong>DS asociada a VIH:</strong> Manifestaciones <strong>más intensas y difusas</strong> (incluso en <strong>áreas no seborreicas</strong>), con <strong>peor respuesta al tratamiento</strong> e <strong>hipopigmentación residual más evidente</strong>.</li></ul>"
+      },
+      {
+        id: 109,
+        tema: "Dermatitis Seborreica",
+        subtema: "Diagnóstico, Diferenciales e Histopatología",
+        pregunta: "¿Cómo se establece el diagnóstico de la dermatitis seborreica y cuáles son sus diagnósticos diferenciales?",
+        respuesta: "<ul><li><strong>Diagnóstico:</strong> <strong>Eminentemente clínico</strong>.</li><li><strong>Diagnósticos diferenciales:</strong> <strong>Psoriasis</strong>, <strong>acné</strong>, <strong>rosácea</strong>, <strong>dermatitis perioral</strong>, <strong>lupus eritematoso sistémico</strong>, <strong>pitiriasis rosada</strong>, <strong>candidosis intertriginosa</strong>, <strong>dermatitis atópica</strong> y <strong>dermatitis por contacto</strong>.</li></ul>"
+      },
+      {
+        id: 110,
+        tema: "Dermatitis Seborreica",
+        subtema: "Diagnóstico, Diferenciales e Histopatología",
+        pregunta: "¿Cuáles son los hallazgos histopatológicos en la biopsia de piel de la dermatitis seborreica?",
+        respuesta: "<ul><li>Son <strong>no específicos</strong>, e incluyen: <strong>infiltrado linfohistiocitario perifolicular</strong>, <strong>espongiosis leve a moderada</strong>, <strong>acantosis psoriasiforme</strong> y <strong>paraqueratosis alrededor de la apertura folicular</strong>.</li></ul>"
+      },
+      {
+        id: 111,
+        tema: "Dermatitis Seborreica",
+        subtema: "Tratamiento y Criterios de Referencia",
+        pregunta: "¿Cuál es el objetivo terapéutico de la dermatitis seborreica y cuál es el primer paso en el manejo del paciente?",
+        respuesta: "<ul><li><strong>Objetivo:</strong> No existe tratamiento curativo; la terapia busca el <strong>control de las exacerbaciones agudas</strong> y la <strong>preservación del estado asintomático</strong>.</li><li><strong>Primer paso (medidas educativas y generales):</strong> Educar sobre la <strong>naturaleza crónica y no contagiosa</strong> del padecimiento, <strong>evitar factores agravantes</strong> y mantener una adecuada <strong>higiene cutánea</strong>.</li></ul>"
+      },
+      {
+        id: 112,
+        tema: "Dermatitis Seborreica",
+        subtema: "Tratamiento y Criterios de Referencia",
+        pregunta: "¿Cuáles son los tres grupos de fármacos tópicos utilizados en el tratamiento médico de la dermatitis seborreica y sus concentraciones exactas?",
+        respuesta: "<ul><li><strong>Objetivo médico:</strong> Disminuir la <strong>inflamación</strong>, la <strong>descamación</strong> y la <strong>colonización por <em>Malassezia</em></strong>.</li><li><strong>Antiinflamatorios tópicos:</strong> <strong>Corticoides tópicos</strong>, inhibidores de calcineurina (<strong>pimecrólimus</strong>, <strong>tacrólimus</strong>) y <strong>sales de litio</strong>.</li><li><strong>Antifúngicos tópicos:</strong> <strong>Ketoconazol al 2 %</strong> y <strong>ciclopirox al 1.5 %</strong>.</li><li><strong>Queratolíticos tópicos:</strong> <strong>Piritionato de cinc al 1 %</strong>, <strong>sulfuro de selenio al 2.5 %</strong>, <strong>alquitrán de hulla</strong> y <strong>ácido salicílico al 3 %</strong>.</li></ul>"
+      },
+      {
+        id: 113,
+        tema: "Dermatitis Seborreica",
+        subtema: "Tratamiento y Criterios de Referencia",
+        pregunta: "¿Qué opciones de tratamiento sistémico se emplean en casos seleccionados de dermatitis seborreica?",
+        respuesta: "<ul><li><strong>Antifúngicos sistémicos:</strong> <strong>Itraconazol</strong>, <strong>terbinafina</strong> o <strong>fluconazol</strong>.</li><li><strong>Retinoide sistémico:</strong> <strong>Isotretinoína</strong>.</li></ul>"
+      },
+      {
+        id: 114,
+        tema: "Dermatitis Seborreica",
+        subtema: "Tratamiento y Criterios de Referencia",
+        pregunta: "¿Cuáles son las tres indicaciones para referir a un paciente con dermatitis seborreica a dermatología?",
+        respuesta: "<ol><li><strong>Duda diagnóstica</strong>.</li><li><strong>Severidad al momento del diagnóstico</strong>.</li><li><strong>Refractariedad</strong> a los tratamientos tópicos de primera línea.</li></ol>"
+      },
+
+      // =========================================================================
+      // 6. HIDROSADENITIS SUPURATIVA (5 REACTIVOS)
+      // =========================================================================
+      {
+        id: 115,
+        tema: "Hidrosadenitis Supurativa",
+        subtema: "Definición, Epidemiología y Patogenia",
+        pregunta: "¿Qué es la hidrosadenitis supurativa, qué estructuras afecta y en qué grupo de edad predomina?",
+        respuesta: "<ul><li>Es una <strong>inflamación crónica y recidivante de las glándulas apocrinas</strong>.</li><li>Se presenta sobre todo en <strong>pacientes jóvenes</strong>.</li><li>Dentro de su patogenia participan las <strong>infecciones por estafilococos</strong>.</li></ul>"
+      },
+      {
+        id: 116,
+        tema: "Hidrosadenitis Supurativa",
+        subtema: "Cuadro Clínico y Asociaciones",
+        pregunta: "¿Cuáles son las tres localizaciones anatómicas típicas de la hidrosadenitis supurativa?",
+        respuesta: "<ul><li><strong>Ingles</strong></li><li><strong>Axilas</strong></li><li><strong>Periné</strong></li></ul>"
+      },
+      {
+        id: 117,
+        tema: "Hidrosadenitis Supurativa",
+        subtema: "Cuadro Clínico y Asociaciones",
+        pregunta: "¿Cómo evolucionan las lesiones de la hidrosadenitis supurativa desde la fase aguda hasta la crónica?",
+        respuesta: "<ul><li><strong>Fase aguda:</strong> Aparecen <strong>nódulos y abscesos dolorosos</strong> que <strong>drenan pus</strong>.</li><li><strong>Fase crónica:</strong> Posteriormente se forman <strong>tractos sinusoidales</strong> y <strong>cicatrices</strong>, los cuales perpetúan el proceso.</li></ul>"
+      },
+      {
+        id: 118,
+        tema: "Hidrosadenitis Supurativa",
+        subtema: "Cuadro Clínico y Asociaciones",
+        pregunta: "¿Qué entidades forman junto con la hidrosadenitis supurativa el denominado síndrome de oclusión glandular? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Hidrosadenitis supurativa</strong></li><li><strong>Acné nódulo-quístico grave</strong></li><li><strong>Fístulas pilonidales</strong></li></ul>"
+      },
+      {
+        id: 119,
+        tema: "Hidrosadenitis Supurativa",
+        subtema: "Tratamiento por Fases",
+        pregunta: "¿Cuál es el tratamiento indicado en la fase aguda, en la fase crónica y en los casos refractarios de hidrosadenitis supurativa?",
+        respuesta: "<ul><li><strong>Fase aguda:</strong> <strong>Antibióticos orales</strong>, <strong>corticoides intralesionales</strong> y <strong>drenaje de los abscesos</strong>.</li><li><strong>Fase crónica:</strong> <strong>Retinoides orales</strong> y <strong>cirugía</strong>.</li><li><strong>Casos refractarios:</strong> <strong>Adalimumab</strong> (anticuerpo monoclonal <strong>anti-TNF</strong>).</li></ul>"
+      },
+
+      // =========================================================================
+      // 7. ALOPECIAS (19 REACTIVOS)
+      // =========================================================================
+      {
+        id: 120,
+        tema: "Alopecias",
+        subtema: "Definición, Clasificación y Prueba de Tracción",
+        pregunta: "¿Cómo se definen las alopecias y cuál es la diferencia fundamental entre alopecia cicatricial y no cicatricial?",
+        respuesta: "<ul><li><strong>Definición:</strong> Grupo de enfermedades definidas por disminución en la densidad del pelo o ausencia de este en una zona normalmente pilosa.</li><li><strong>Alopecia cicatricial:</strong> Destrucción del folículo piloso, fibrosis / pérdida de orificios foliculares, <strong>irreversible</strong> (ej. liquen plano pilar, lupus cutáneo crónico/discoide, esclerodermia localizada, pseudopelada de Brocq, tiñas inflamatorias).</li><li><strong>Alopecia no cicatricial:</strong> Folículo piloso conservado ('vivo'), <strong>puede ser reversible</strong>; causada por miniaturización, autoinmunidad, efluvio o infecciones superficiales (ej. alopecia androgenética, alopecia areata, efluvio telógeno, sífilis secundaria, tiñas no inflamatorias).</li></ul>"
+      },
+      {
+        id: 121,
+        tema: "Alopecias",
+        subtema: "Definición, Clasificación y Prueba de Tracción",
+        pregunta: "¿En qué consiste la prueba de tracción (Sabouraud / <em>Hair pull test</em>) y cómo se interpreta en cada tipo de alopecia? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li><strong>Técnica:</strong> Se realiza traccionando suavemente un grupo de cabellos.</li><li><strong>Interpretación:</strong><ul><li><strong>Positiva:</strong> Se desprenden varios cabellos; indica <strong>caída activa</strong> (pensar en <strong>alopecia areata</strong> o <strong>efluvio telógeno</strong>), aunque no define la causa por sí sola.</li><li><strong>Negativa o poco llamativa:</strong> Suele presentarse así en la <strong>alopecia androgenética</strong>.</li></ul></li></ul>"
+      },
+      {
+        id: 122,
+        tema: "Alopecias",
+        subtema: "Alopecia Androgenética",
+        pregunta: "¿Cuál es la fisiopatología y alteración del ciclo folicular en la alopecia androgenética (calvicie común)?",
+        respuesta: "<ul><li>Está determinada genéticamente y depende de la acción de los <strong>andrógenos</strong> (sobre todo <strong>DHT</strong>) en el folículo piloso.</li><li>Produce <strong>acortamiento de la fase de anágeno</strong>, <strong>aumento del número de cabellos en telógeno</strong> y <strong>miniaturización progresiva del folículo piloso</strong> (evolución lenta y de larga duración).</li></ul>"
+      },
+      {
+        id: 123,
+        tema: "Alopecias",
+        subtema: "Alopecia Androgenética",
+        pregunta: "¿Cuál es la frecuencia por edad y el patrón clínico diferencial entre hombres y mujeres en la alopecia androgenética?",
+        respuesta: "<ul><li><strong>Frecuencia orientativa en hombres:</strong> <strong>30 %</strong> a los 30 años, <strong>50 %</strong> a los 50 años y hasta <strong>80 %</strong> a los 70 años (más frecuente en hombres).</li><li><strong>Patrón clínico y escalas:</strong><ul><li><strong>Hombre:</strong> Afecta el área <strong>frontotemporal y vértex</strong> (escala de <strong>Hamilton-Norwood</strong>).</li><li><strong>Mujer:</strong> <strong>Adelgazamiento difuso en región superior/parietal</strong> (escala de <strong>Ludwig</strong>).</li></ul></li></ul>"
+      },
+      {
+        id: 124,
+        tema: "Alopecias",
+        subtema: "Alopecia Androgenética",
+        pregunta: "¿Cuál es el tratamiento farmacológico y quirúrgico de la alopecia androgenética en hombres y mujeres?",
+        respuesta: "<ul><li><strong>Objetivo:</strong> Frenar la miniaturización y conservar/recuperar densidad.</li><li><strong>Hombres:</strong> <strong>Finasterida 1 mg VO</strong> (inhibidor de la <strong>5-alfa-reductasa tipo 2</strong> que evita la progresión de la caída) y lociones con <strong>minoxidil tópico al 2-5 %</strong>.</li><li><strong>Mujeres:</strong> <strong>Minoxidil tópico al 2-5 %</strong> y <strong>antiandrógenos orales</strong> como <strong>acetato de ciproterona</strong> o <strong>flutamida</strong>.</li><li><strong>Casos seleccionados:</strong> <strong>Trasplante de unidades foliculares (autotrasplante de pelo)</strong>.</li></ul>"
+      },
+      {
+        id: 125,
+        tema: "Alopecias",
+        subtema: "Efluvio Telógeno",
+        pregunta: "¿Qué es el efluvio telógeno, cuánto tiempo después del desencadenante aparece y cuáles son sus causas principales?",
+        respuesta: "<ul><li>Es la pérdida excesiva y brusca de gran número de cabellos a los pocos meses (<strong>3 meses</strong>) de actuar un factor desencadenante.</li><li><strong>Desencadenantes:</strong> <strong>Parto</strong>, <strong>fiebre elevada o persistente</strong>, <strong>cirugía</strong>, <strong>estrés</strong>, <strong>suspensión de anovulatorios</strong> y <strong>deficiencia nutricional</strong>.</li></ul>"
+      },
+      {
+        id: 126,
+        tema: "Alopecias",
+        subtema: "Efluvio Telógeno",
+        pregunta: "¿A quiénes afecta principalmente el efluvio telógeno, cuál es su pronóstico de repoblación y su tratamiento?",
+        respuesta: "<ul><li><strong>Población:</strong> Afecta principalmente a <strong>mujeres</strong>.</li><li><strong>Pronóstico:</strong> La repoblación puede ser <strong>total en 6-8 meses</strong>.</li><li><strong>Tratamiento:</strong> Suspender la causa desencadenante.</li></ul>"
+      },
+      {
+        id: 127,
+        tema: "Alopecias",
+        subtema: "Alopecia Areata",
+        pregunta: "¿Qué es la alopecia areata, cuál es su prevalencia en México y qué porcentaje presenta distrofia ungueal?",
+        respuesta: "<ul><li>Es una <strong>enfermedad inflamatoria autoinmune no cicatricial</strong> del folículo piloso que puede afectar uñas; afecta a hombres y mujeres por igual (aparece frecuentemente en niños, aunque puede darse a cualquier edad, con evolución crónica e impredecible).</li><li><strong>Prevalencia reportada en México:</strong> <strong>~1.7 %</strong>.</li><li><strong>Afección ungueal:</strong> En el <strong>33 %</strong> de los casos hay <strong>distrofia ungueal</strong> (se asocia frecuentemente a otras enfermedades autoinmunes).</li></ul>"
+      },
+      {
+        id: 128,
+        tema: "Alopecias",
+        subtema: "Alopecia Areata",
+        pregunta: "¿Cuáles son los hallazgos clínicos y tricoscópicos clásicos de la alopecia areata? <span class='perla-tag'>Perla ENARM</span>",
+        respuesta: "<ul><li>Aparición brusca de una o varias <strong>placas redondas u ovales bien delimitadas</strong>, sin cicatriz, en cualquier área pilosa.</li><li>A la palpación da sensación de <strong>'acolchonado'</strong>.</li><li>Dato clave: <strong>Pelos peládicos (en signo de admiración/exclamación)</strong> en los bordes de progresión, cuyo extremo proximal es delgado.</li></ul>"
+      },
+      {
+        id: 129,
+        tema: "Alopecias",
+        subtema: "Alopecia Areata",
+        pregunta: "¿Cuáles son las cinco formas clínicas de la alopecia areata?",
+        respuesta: "<ul><li><strong>Placa única o múltiple localizada:</strong> <strong>&lt; 25 %</strong> del cuero cabelludo.</li><li><strong>Extensa:</strong> <strong>&gt; 25 %</strong> del cuero cabelludo.</li><li><strong>Totalis:</strong> Pérdida de <strong>todo el cabello del cuero cabelludo</strong>.</li><li><strong>Universalis:</strong> Pérdida de <strong>todo el pelo corporal</strong>.</li><li><strong>Ophiasis:</strong> Patrón en <strong>banda occipital/temporal</strong>.</li></ul>"
+      },
+      {
+        id: 130,
+        tema: "Alopecias",
+        subtema: "Alopecia Areata",
+        pregunta: "¿Cuáles son los nueve factores de mal pronóstico en la alopecia areata?",
+        respuesta: "<ol><li><strong>Historia familiar</strong></li><li><strong>Inicio precoz</strong></li><li><strong>Evolución crónica</strong></li><li><strong>Atopía</strong></li><li><strong>Distrofia ungueal</strong></li><li><strong>Otras enfermedades autoinmunes</strong></li><li><strong>Refractariedad</strong></li><li><strong>Formas extensas (<em>totalis / universalis</em>)</strong></li><li><strong>Asociación genética:</strong> <strong>HLA-DRA, HLA-DR11, HLA-DQ7</strong></li></ol>"
+      },
+      {
+        id: 131,
+        tema: "Alopecias",
+        subtema: "Alopecia Areata",
+        pregunta: "¿Cuál es el algoritmo de tratamiento de la alopecia areata localizada (< 25 % del cuero cabelludo) según su tiempo de evolución?",
+        respuesta: "<ul><li><strong>A) Aguda (&lt; 6 meses):</strong><ul><li><strong>&lt; 3 meses:</strong> Conducta expectante (tratar si hay <strong>&gt; 2 factores de mal pronóstico</strong>).</li><li><strong>&gt; 3 meses:</strong> <strong>Corticoesteroides intralesionales</strong> o <strong>corticoesteroides tópicos de alta potencia</strong> (primera línea); considerar <strong>minoxidil al 2 % o 5 %</strong> adyuvante.</li></ul></li><li><strong>B) Crónica (&gt; 6 meses):</strong><ul><li><strong>Inmunoterapia de contacto</strong> (irritantes tópicos como <strong>antralina</strong> o <strong>difenilciclopropenona</strong>).</li><li><strong>Corticoesteroides intralesionales</strong>.</li><li><strong>Corticoesteroides tópicos de alta potencia</strong>.</li></ul></li></ul>"
+      },
+      {
+        id: 132,
+        tema: "Alopecias",
+        subtema: "Alopecia Areata",
+        pregunta: "¿Cuál es el algoritmo de tratamiento de la alopecia areata extensa (> 25 % del cuero cabelludo) y qué alternativa se valora en casos severos?",
+        respuesta: "<ul><li><strong>A) Aguda (&lt; 6 meses):</strong> <strong>Inmunoterapia de contacto</strong>, <strong>esteroides sistémicos en pulsos</strong> y <strong>PUVA (psoralenos + UV)</strong>.</li><li><strong>B) Crónica (&gt; 6 meses):</strong><ul><li><strong>Sin factores de mal pronóstico:</strong> Inmunoterapia de contacto, PUVA, esteroides sistémicos orales o <strong>sulfasalazina</strong> (puede agregarse <strong>metotrexato, azatioprina o ciclosporina</strong>).</li><li><strong>Con factores de mal pronóstico:</strong> Manejo adyuvante / dermatología.</li></ul></li><li><strong>Actualidad en alopecia areata severa:</strong> Dermatología puede valorar <strong>inhibidores JAK</strong>.</li></ul>"
+      },
+      {
+        id: 133,
+        tema: "Alopecias",
+        subtema: "Alopecias No Cicatriciales Secundarias",
+        pregunta: "¿Qué procesos cutáneos primarios y enfermedades sistémicas causan alopecia no cicatricial secundaria?",
+        respuesta: "<ul><li><strong>Proceso cutáneo primario:</strong> <strong>Tiña de la piel cabelluda no inflamatoria</strong>.</li><li><strong>Enfermedades sistémicas:</strong> <strong>Hipopituitarismo</strong>, <strong>hipo/hipertiroidismo</strong>, <strong>hipoparatiroidismo</strong>, <strong>enfermedades con exceso de andrógenos</strong>, <strong>lupus eritematoso sistémico</strong>, <strong>sífilis secundaria</strong> y <strong>déficits nutritivos carenciales</strong> (<strong>proteínas, hierro, biotina, zinc</strong>).</li></ul>"
+      },
+      {
+        id: 134,
+        tema: "Alopecias",
+        subtema: "Alopecias No Cicatriciales Secundarias",
+        pregunta: "¿Qué ocho grupos de fármacos o sustancias pueden provocar alopecia no cicatricial secundaria?",
+        respuesta: "<ul><li><strong>Citostáticos</strong></li><li><strong>Hormonas</strong></li><li><strong>Metales</strong></li><li><strong>Hipocolesterolemiantes</strong></li><li><strong>Anticonvulsivantes</strong></li><li><strong>Anticoagulantes</strong></li><li><strong>Vitamina A y derivados</strong></li><li><strong>Antitiroideos</strong></li></ul>"
+      },
+      {
+        id: 135,
+        tema: "Alopecias",
+        subtema: "Alopecias Cicatriciales",
+        pregunta: "¿Cómo se clasifican etiopatogénicamente las alopecias cicatriciales?",
+        respuesta: "<table><thead><tr><th>Grupo etiopatogénico</th><th>Causas específicas</th></tr></thead><tbody><tr><td><strong>Congénitas</strong></td><td>• <strong>Aplasia cutis</strong><br>• <strong>Nevo sebáceo</strong></td></tr><tr><td><strong>Agentes físicos</strong></td><td>• <strong>Traumatismos</strong><br>• <strong>Quemaduras</strong><br>• <strong>Radiaciones ionizantes</strong></td></tr><tr><td><strong>Infecciones</strong></td><td>• <strong>Piodermitis</strong><br>• <strong>Micobacterias</strong> (<strong>lupus vulgar, lepra lepromatosa</strong>)<br>• <strong>Herpes zóster</strong><br>• <strong>Tiñas inflamatorias</strong></td></tr><tr><td><strong>Tumoral</strong></td><td>• Neoplasias cutáneas/metástasis</td></tr><tr><td><strong>Dermatosis inflamatorias</strong></td><td>• <strong>Morfea</strong> (esclerodermia localizada)<br>• <strong>Liquen plano</strong><br>• <strong>Lupus discoide</strong><br>• <strong>Sarcoidosis</strong><br>• <strong>Dermatomiositis</strong><br>• <strong>Foliculitis decalvante</strong><br>• <strong>Foliculitis disecante</strong></td></tr></tbody></table>"
+      },
+      {
+        id: 136,
+        tema: "Alopecias",
+        subtema: "Alopecias Cicatriciales",
+        pregunta: "¿Qué características clínicas definen a la pseudopelada de Brocq?",
+        respuesta: "<ul><li>Proceso de <strong>etiología desconocida</strong> con <strong>lenta destrucción de folículos sin inflamación previa</strong>.</li><li>Afecta sobre todo a <strong>mujeres mayores de 40 años</strong>.</li><li>Las placas alopécicas inician en el <strong>vértex</strong> y tras unos años aparecen múltiples placas pequeñas rodeadas de zonas con pelo normal; <strong>no tiene tratamiento</strong>.</li></ul>"
+      },
+      {
+        id: 137,
+        tema: "Alopecias",
+        subtema: "Alopecias Cicatriciales",
+        pregunta: "¿Qué diferencia al liquen plano pilar de su variante la alopecia frontal fibrosante?",
+        respuesta: "<ul><li><strong>Liquen plano pilar:</strong> Afecta a <strong>mujeres de edad media</strong>; inicia con <strong>pápulas eritematovioláceas</strong>, seguidas de <strong>escama perifolicular y cicatrización</strong>.</li><li><strong>Alopecia frontal fibrosante:</strong> Común en <strong>mujeres posmenopáusicas</strong>; variante del liquen plano pilar caracterizada por <strong>recesión de la línea anterior de implantación del pelo</strong>, afectando <strong>en banda la zona frontal</strong>.</li></ul>"
+      },
+      {
+        id: 138,
+        tema: "Alopecias",
+        subtema: "Alopecias Cicatriciales",
+        pregunta: "¿Cómo se manifiestan la esclerodermia localizada y el lupus discoide en la piel cabelluda?",
+        respuesta: "<ul><li><strong>Esclerodermia (lineal o en golpe de sable):</strong> Aparece en la <strong>adolescencia</strong> como placas de piel endurecida y atrófica de <strong>aspecto deprimido</strong>, en ocasiones con eritema periférico.</li><li><strong>Lupus discoide:</strong> Lesiones <strong>eritematosas con telangiectasias, escama y atrofia</strong> que confluyen en placas y, al involucionar en piel cabelluda, dejan <strong>alopecia cicatricial</strong>.</li></ul>"
+      }
+    ];
+
+    function htmlToCleanText(html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = html
+        .replace(/<span class=['"]perla-tag['"]>.*?<\/span>/gi, ' [Perla ENARM]')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/li>/gi, '\n')
+        .replace(/<li>/gi, '• ')
+        .replace(/<\/tr>/gi, '\n')
+        .replace(/<\/th>|<\/td>/gi, ' | ');
+      return (tmp.textContent || tmp.innerText || '')
+        .replace(/\n{2,}/g, '\n')
+        .replace(/\s+\|\s+/g, ' | ')
+        .trim();
+    }
+
+    const TOPIC_NUMBERS = {
+      "Acné": "1. Acné",
+      "Rosácea": "2. Rosácea",
+      "Urticaria": "3. Urticaria",
+      "Dermatitis Atópica": "4. Dermatitis Atópica",
+      "Dermatitis Seborreica": "5. Dermatitis Seborreica",
+      "Hidrosadenitis Supurativa": "6. Hidrosadenitis",
+      "Alopecias": "7. Alopecias"
+    };
+
+    const DERMA1_PAIRS = FLASHCARDS_ENARM.map(item => {
+      const shortTopic = TOPIC_NUMBERS[item.tema] || item.tema;
+      return {
+        id: `d4_${item.id}`,
+        topic: shortTopic,
+        fullTema: item.tema,
+        cat: `${item.tema}: ${item.subtema}`,
+        left: htmlToCleanText(item.pregunta),
+        right: htmlToCleanText(item.respuesta),
+        rightHtml: item.respuesta
+      };
+    });
+
+    const game = {
+      xp: 0,
+      mastered: [],
+      mistakes: [],
+      selectedTopic: 'ALL',
+      currentCat: null,
+
+      ankiDeck: [],
+      ankiIndex: 0,
+      ankiFlipped: false,
+
+      matchPairs: [],
+      matchLeftOrder: [],
+      matchRightOrder: [],
+      matchSelLeft: null,
+      matchMatchedIds: [],
+      matchCombo: 0,
+      matchErrorFlash: false,
+
+      memoCards: [],
+      memoFlipped: [],
+      memoMatched: [],
+      memoMoves: 0,
+      memoLocked: false,
+
+      canvas: null,
+      ctx: null,
+      rafId: null,
+      shooterActive: false,
+      shooterSpeed: 'comfortable',
+      shooterQueue: [],
+      shooterIndex: 0,
+      shield: 100,
+      enemy: null,
+      turrets: [],
+      lasers: [],
+      particles: [],
+      stars: [],
+      feedbackMsg: '',
+      feedbackColor: '#2dd4bf',
+      feedbackTimer: 0,
+
+      bossName: '',
+      bossHp: 100,
+      bossMaxHp: 100,
+      playerHp: 100,
+      bossQueue: [],
+      bossIdx: 0,
+      bossOptions: [],
+      bossAnswered: false,
+      bossLog: '',
+      bossTimer: 25,
+      bossTimerId: null,
+
+      init() {
+        try {
+          const saved = JSON.parse(localStorage.getItem('cardiodefensa_d4_derma1_v1') || '{}');
+          if (typeof saved.xp === 'number') this.xp = saved.xp;
+          if (Array.isArray(saved.mastered)) this.mastered = saved.mastered;
+          if (Array.isArray(saved.mistakes)) this.mistakes = saved.mistakes;
+        } catch (e) {}
+        this.updateHUD();
+        this.showMenu();
+      },
+
+      saveProgress() {
+        try {
+          localStorage.setItem('cardiodefensa_d4_derma1_v1', JSON.stringify({
+            xp: this.xp,
+            mastered: this.mastered,
+            mistakes: this.mistakes
+          }));
+        } catch (e) {}
+        this.updateHUD();
+      },
+
+      updateHUD() {
+        const xpEl = document.getElementById('hud-xp');
+        const mEl = document.getElementById('hud-mastered');
+        const eEl = document.getElementById('hud-mistakes');
+        if (xpEl) xpEl.textContent = this.xp;
+        if (mEl) mEl.textContent = `${this.mastered.length}/${DERMA1_PAIRS.length}`;
+        if (eEl) eEl.textContent = this.mistakes.length;
+      },
+
+      markMastered(id, bonus = 15) {
+        if (!this.mastered.includes(id)) this.mastered.push(id);
+        this.mistakes = this.mistakes.filter(m => m !== id);
+        this.xp += bonus;
+        this.saveProgress();
+      },
+
+      markMistake(id) {
+        if (!this.mistakes.includes(id)) this.mistakes.push(id);
+        this.saveProgress();
+      },
+
+      stopTimers() {
+        this.shooterActive = false;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = null;
+        }
+        if (this.bossTimerId) {
+          clearInterval(this.bossTimerId);
+          this.bossTimerId = null;
+        }
+      },
+
+      shuffle(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      },
+
+      escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      },
+
+      getPairsByCat(cat) {
+        if (cat === 'ALL_MISTAKES') return DERMA1_PAIRS.filter(p => this.mistakes.includes(p.id));
+        if (cat === 'ALL_CARDS') return [...DERMA1_PAIRS];
+        return DERMA1_PAIRS.filter(p => p.cat === cat);
+      },
+
+      getDistractors(pair, count = 3) {
+        let pool = DERMA1_PAIRS.filter(p => p.id !== pair.id && p.topic === pair.topic);
+        if (pool.length < count) pool = DERMA1_PAIRS.filter(p => p.id !== pair.id);
+        return this.shuffle(pool).slice(0, count);
+      },
+
+      selectTopic(topic) {
+        sfx.click();
+        this.selectedTopic = topic;
+        this.showMenu();
+      },
+
+      showMenu() {
+        this.stopTimers();
+        const root = document.getElementById('game-root');
+
+        const topics = ['ALL', ...new Set(DERMA1_PAIRS.map(p => p.topic))];
+        const topicLabels = {};
+        topics.forEach(t => {
+          topicLabels[t] = t === 'ALL'
+            ? `Todos (${DERMA1_PAIRS.length})`
+            : `${t} (${DERMA1_PAIRS.filter(p => p.topic === t).length})`;
+        });
+
+        const visiblePairs = this.selectedTopic === 'ALL'
+          ? DERMA1_PAIRS
+          : DERMA1_PAIRS.filter(p => p.topic === this.selectedTopic);
+
+        const cats = [...new Set(visiblePairs.map(p => p.cat))];
+        const doneTotal = this.mastered.length;
+        const pctTotal = Math.round((doneTotal / DERMA1_PAIRS.length) * 100);
+
+        const tabsHtml = topics.map(t => {
+          const active = this.selectedTopic === t;
+          return `<button onclick="game.selectTopic('${t}')" class="btn-arcade px-3 py-2 rounded-xl text-xs font-arcade font-bold uppercase tracking-wide border ${
+            active
+              ? 'bg-teal-500 text-slate-950 border-teal-300'
+              : 'bg-slate-900/90 text-slate-300 border-slate-700 hover:border-teal-500/50'
+          }">${topicLabels[t]}</button>`;
+        }).join('');
+
+        const cardsHtml = cats.map((cat, idx) => {
+          const items = DERMA1_PAIRS.filter(p => p.cat === cat);
+          const done = items.filter(p => this.mastered.includes(p.id)).length;
+          const pct = Math.round((done / items.length) * 100);
+          const safeCat = cat.replace(/'/g, "\\'");
+          return `
+            <div class="arcade-panel rounded-2xl p-4 flex flex-col justify-between gap-3 pop-in">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <span class="font-mono-code text-[11px] text-teal-300 uppercase">${items[0].topic} • Nivel ${idx + 1}</span>
+                  <span class="font-mono-code text-xs font-bold ${pct === 100 ? 'text-emerald-400' : 'text-slate-300'}">${done}/${items.length} (${pct}%)</span>
+                </div>
+                <h3 class="font-arcade text-base font-bold text-white leading-snug">${this.escapeHtml(cat)}</h3>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-2">
+                  <div class="h-full bg-gradient-to-r from-teal-400 to-cyan-400 transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5 pt-1">
+                <button onclick="game.startAnki('${safeCat}')" class="btn-arcade py-2 px-1 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/40 text-indigo-200 text-[11px] font-bold flex flex-col items-center gap-0.5">
+                  <span>🃏</span><span>Anki</span>
+                </button>
+                <button onclick="game.startMatch('${safeCat}')" class="btn-arcade py-2 px-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-[11px] font-bold flex flex-col items-center gap-0.5">
+                  <span>⚡</span><span>Pares</span>
+                </button>
+                <button onclick="game.startMemo('${safeCat}')" class="btn-arcade py-2 px-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold flex flex-col items-center gap-0.5">
+                  <span>🧠</span><span>Memo</span>
+                </button>
+                <button onclick="game.startShooter('${safeCat}')" class="btn-arcade py-2 px-1 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold flex flex-col items-center gap-0.5">
+                  <span>🚀</span><span>Nave</span>
+                </button>
+                <button onclick="game.startBoss('${safeCat}')" class="btn-arcade py-2 px-1 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-[11px] font-bold flex flex-col items-center gap-0.5">
+                  <span>👾</span><span>Jefe</span>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const mistakesBanner = this.mistakes.length > 0 ? `
+          <div class="arcade-panel rounded-2xl p-4 border-rose-500/40 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="font-arcade text-sm font-bold text-rose-300 uppercase">Repaso de Fallos Pendientes (${this.mistakes.length})</p>
+              <p class="text-xs text-slate-400">Refuerza únicamente las tarjetas que has fallado para dejarlas en verde.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="game.startAnki('ALL_MISTAKES')" class="btn-arcade px-3 py-2 rounded-xl bg-rose-500/25 border border-rose-400/50 text-rose-200 text-xs font-bold">🃏 Repasar en Anki</button>
+              <button onclick="game.startBoss('ALL_MISTAKES')" class="btn-arcade px-3 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">👾 Jefe de Fallos</button>
+            </div>
+          </div>
+        ` : '';
+
+        root.innerHTML = `
+          <div class="space-y-5">
+            <div class="arcade-panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div class="space-y-1">
+                <h2 class="font-arcade text-xl sm:text-2xl font-bold text-white uppercase">Dermatología I • Día 4 ENARM</h2>
+                <p class="text-xs sm:text-sm text-slate-300">Domina las <strong>${DERMA1_PAIRS.length} tarjetas completas</strong>: Acné (41), Rosácea (14), Urticaria (21), Dermatitis Atópica (23), Dermatitis Seborreica (15), Hidrosadenitis Supurativa (5) y Alopecias (19) en 5 modos.</p>
+              </div>
+              <div class="sm:w-56 shrink-0">
+                <div class="flex justify-between font-mono-code text-xs mb-1">
+                  <span class="text-slate-400">Progreso Día 4</span>
+                  <span class="text-emerald-400 font-bold">${doneTotal}/${DERMA1_PAIRS.length} (${pctTotal}%)</span>
+                </div>
+                <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700">
+                  <div class="h-full bg-gradient-to-r from-teal-400 to-cyan-400" style="width:${pctTotal}%"></div>
+                </div>
+              </div>
+            </div>
+
+            ${mistakesBanner}
+
+            <div class="flex flex-wrap gap-2">
+              ${tabsHtml}
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      },
+
+      startAnki(cat) {
+        sfx.click(); this.stopTimers(); this.currentCat = cat;
+        this.ankiDeck = this.shuffle(this.getPairsByCat(cat)); this.ankiIndex = 0; this.ankiFlipped = false;
+        this.renderAnki();
+      },
+
+      renderAnki() {
+        const root = document.getElementById('game-root');
+        if (!this.ankiDeck.length) { this.showMenu(); return; }
+        if (this.ankiIndex >= this.ankiDeck.length) {
+          root.innerHTML = `
+            <div class="arcade-panel rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto pop-in">
+              <div class="text-5xl">🏆</div>
+              <h2 class="font-arcade text-2xl font-bold text-emerald-400 uppercase">¡Ronda Anki Completada!</h2>
+              <p class="text-sm text-slate-300">Has repasado todas las tarjetas de <strong>${this.escapeHtml(this.currentCat)}</strong>.</p>
+              <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button onclick="game.startAnki('${this.currentCat.replace(/'/g, "\\'")}')" class="btn-arcade px-4 py-2.5 rounded-xl bg-indigo-500 text-white font-bold text-sm">Repetir Ronda</button>
+                <button onclick="game.showMenu()" class="btn-arcade px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Volver al Menú</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const card = this.ankiDeck[this.ankiIndex];
+        root.innerHTML = `
+          <div class="max-w-2xl mx-auto w-full space-y-4 pop-in">
+            <div class="flex items-center justify-between">
+              <button onclick="game.showMenu()" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">← Menú</button>
+              <span class="font-mono-code text-xs text-teal-300">${this.escapeHtml(card.cat)}</span>
+              <span class="font-mono-code text-xs text-slate-400">Tarjeta ${this.ankiIndex + 1} / ${this.ankiDeck.length}</span>
+            </div>
+            <div onclick="game.flipAnki()" class="arcade-panel rounded-2xl p-6 sm:p-8 min-h-[280px] flex flex-col justify-between cursor-pointer border-teal-500/40 hover:border-cyan-400/60 transition">
+              <div class="flex justify-between items-center text-[11px] font-mono-code text-slate-400">
+                <span>${this.ankiFlipped ? 'RESPUESTA CLÍNICA' : 'PREGUNTA'}</span>
+                <span class="text-teal-300">Toca para voltear</span>
+              </div>
+              <div class="my-6 space-y-4">
+                <p class="text-lg sm:text-xl font-bold text-white leading-relaxed">${this.escapeHtml(card.left)}</p>
+                ${this.ankiFlipped ? `<div class="pt-4 border-t border-slate-700/80"><p class="text-base sm:text-lg text-emerald-300 leading-relaxed font-medium whitespace-pre-line">${this.escapeHtml(card.right)}</p></div>` : `<p class="text-xs text-slate-400 italic pt-2">Piensa tu respuesta y haz clic en la tarjeta para verificar...</p>`}
+              </div>
+              <div class="text-right font-mono-code text-[11px] text-slate-500">ID: ${card.id}</div>
+            </div>
+            ${this.ankiFlipped ? `
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="game.answerAnki(false)" class="btn-arcade py-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/60 text-rose-200 font-arcade font-bold text-sm">🔁 Otra vez (Repasar)</button>
+                <button onclick="game.answerAnki(true)" class="btn-arcade py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-arcade font-bold text-sm">✅ ¡Me la sé! (+15 XP)</button>
+              </div>
+            ` : `<button onclick="game.flipAnki()" class="btn-arcade w-full py-3.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-arcade font-bold text-sm">Mostrar Respuesta</button>`}
+          </div>
+        `;
+      },
+
+      flipAnki() { sfx.click(); this.ankiFlipped = !this.ankiFlipped; this.renderAnki(); },
+      answerAnki(known) {
+        const card = this.ankiDeck[this.ankiIndex];
+        if (known) { sfx.hit(); this.markMastered(card.id, 15); }
+        else { sfx.boom(); this.markMistake(card.id); this.ankiDeck.push(card); }
+        this.ankiIndex++; this.ankiFlipped = false; this.renderAnki();
+      },
+
+      startMatch(cat) {
+        sfx.click(); this.stopTimers(); this.currentCat = cat;
+        const pool = this.shuffle(this.getPairsByCat(cat)).slice(0, 5);
+        this.matchPairs = pool; this.matchLeftOrder = this.shuffle(pool); this.matchRightOrder = this.shuffle(pool);
+        this.matchSelLeft = null; this.matchMatchedIds = []; this.matchCombo = 0;
+        this.renderMatch();
+      },
+
+      renderMatch() {
+        const root = document.getElementById('game-root');
+        if (this.matchMatchedIds.length === this.matchPairs.length) {
+          root.innerHTML = `
+            <div class="arcade-panel rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto pop-in">
+              <div class="text-5xl">⚡</div>
+              <h2 class="font-arcade text-2xl font-bold text-amber-400 uppercase">¡Tablero Conectado!</h2>
+              <p class="text-sm text-slate-300">Combo final: <strong>x${this.matchCombo}</strong> en <strong>${this.escapeHtml(this.currentCat)}</strong>.</p>
+              <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button onclick="game.startMatch('${this.currentCat.replace(/'/g, "\\'")}')" class="btn-arcade px-4 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-bold text-sm">Siguiente Tablero</button>
+                <button onclick="game.showMenu()" class="btn-arcade px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Volver al Menú</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const leftHtml = this.matchLeftOrder.map(p => {
+          const done = this.matchMatchedIds.includes(p.id); const sel = this.matchSelLeft === p.id;
+          return `<button ${done ? 'disabled' : ''} onclick="game.selectMatchLeft('${p.id}')" class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm leading-snug transition ${done ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-400/50 line-through opacity-50' : sel ? 'bg-teal-500/25 border-teal-400 text-white shadow-lg shadow-teal-500/20' : 'bg-slate-900/90 border-slate-700 text-slate-200 hover:border-teal-500/60'}">${this.escapeHtml(p.left)}</button>`;
+        }).join('');
+        const rightHtml = this.matchRightOrder.map(p => {
+          const done = this.matchMatchedIds.includes(p.id);
+          return `<button ${done ? 'disabled' : ''} onclick="game.selectMatchRight('${p.id}')" class="w-full text-left p-3 rounded-xl border text-xs sm:text-sm leading-snug whitespace-pre-line transition ${done ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-400/50 line-through opacity-50' : 'bg-slate-900/90 border-slate-700 text-emerald-200 hover:border-amber-400/70'}">${this.escapeHtml(p.right)}</button>`;
+        }).join('');
+        root.innerHTML = `
+          <div class="space-y-4 pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button onclick="game.showMenu()" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">← Menú</button>
+              <span class="font-arcade text-sm text-amber-400 uppercase">⚡ Conecta-Pares • ${this.escapeHtml(this.currentCat)}</span>
+              <span class="font-mono-code text-xs px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">Combo x${this.matchCombo}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 ${this.matchErrorFlash ? 'animate-shake' : ''}">
+              <div class="space-y-2.5"><div class="font-mono-code text-[11px] text-teal-300 uppercase">Preguntas</div>${leftHtml}</div>
+              <div class="space-y-2.5"><div class="font-mono-code text-[11px] text-emerald-400 uppercase">Respuestas</div>${rightHtml}</div>
+            </div>
+          </div>
+        `;
+        this.matchErrorFlash = false;
+      },
+
+      selectMatchLeft(id) { sfx.click(); this.matchSelLeft = id; this.renderMatch(); },
+      selectMatchRight(id) {
+        if (!this.matchSelLeft) return;
+        if (this.matchSelLeft === id) { sfx.hit(); this.matchMatchedIds.push(id); this.matchCombo++; this.markMastered(id, 10 + this.matchCombo * 2); this.matchSelLeft = null; }
+        else { sfx.boom(); this.matchCombo = 0; this.matchErrorFlash = true; this.markMistake(this.matchSelLeft); this.matchSelLeft = null; }
+        this.renderMatch();
+      },
+
+      startMemo(cat) {
+        sfx.click(); this.stopTimers(); this.currentCat = cat;
+        const chosen = this.shuffle(this.getPairsByCat(cat)).slice(0, 6);
+        const deck = [];
+        chosen.forEach(p => { deck.push({ uid: p.id + '_L', pairId: p.id, side: 'P', text: p.left }); deck.push({ uid: p.id + '_R', pairId: p.id, side: 'R', text: p.right }); });
+        this.memoCards = this.shuffle(deck); this.memoFlipped = []; this.memoMatched = []; this.memoMoves = 0; this.memoLocked = false;
+        this.renderMemo();
+      },
+
+      renderMemo() {
+        const root = document.getElementById('game-root');
+        const totalPairs = this.memoCards.length / 2;
+        if (this.memoMatched.length === totalPairs && totalPairs > 0) {
+          root.innerHTML = `
+            <div class="arcade-panel rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto pop-in">
+              <div class="text-5xl">🧠</div>
+              <h2 class="font-arcade text-2xl font-bold text-emerald-400 uppercase">¡Memorama Completado!</h2>
+              <p class="text-sm text-slate-300">Encontraste las ${totalPairs} parejas en <strong>${this.memoMoves} intentos</strong>.</p>
+              <div class="flex flex-wrap justify-center gap-3 pt-2">
+                <button onclick="game.startMemo('${this.currentCat.replace(/'/g, "\\'")}')" class="btn-arcade px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-bold text-sm">Jugar Otro Memorama</button>
+                <button onclick="game.showMenu()" class="btn-arcade px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Volver al Menú</button>
+              </div>
+            </div>
+          `;
+          return;
+        }
+        const gridHtml = this.memoCards.map((c, idx) => {
+          const isMatched = this.memoMatched.includes(c.pairId);
+          const isOpen = isMatched || this.memoFlipped.includes(idx);
+          return `<button onclick="game.flipMemo(${idx})" class="min-h-[120px] p-3 rounded-xl border text-left transition flex flex-col justify-between ${isMatched ? 'bg-emerald-950/60 border-emerald-400/60 text-emerald-200' : isOpen ? (c.side === 'P' ? 'bg-teal-950/80 border-teal-400 text-white' : 'bg-amber-950/70 border-amber-400 text-amber-100') : 'bg-slate-900 border-slate-700 hover:border-teal-500/60 items-center justify-center'}">${isOpen ? `<span class="font-mono-code text-[10px] uppercase ${c.side === 'P' ? 'text-teal-300' : 'text-amber-300'}">${c.side === 'P' ? 'Pregunta' : 'Respuesta'}</span><span class="text-[11px] sm:text-xs leading-snug mt-1 whitespace-pre-line">${this.escapeHtml(c.text)}</span>` : `<span class="text-2xl opacity-70">🧬</span><span class="font-mono-code text-[10px] text-slate-500 mt-1">Voltear</span>`}</button>`;
+        }).join('');
+        root.innerHTML = `
+          <div class="space-y-4 pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button onclick="game.showMenu()" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">← Menú</button>
+              <span class="font-arcade text-sm text-emerald-400 uppercase">🧠 Memorama • ${this.escapeHtml(this.currentCat)}</span>
+              <span class="font-mono-code text-xs text-slate-300">Parejas: ${this.memoMatched.length}/${totalPairs} • Intentos: ${this.memoMoves}</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">${gridHtml}</div>
+          </div>
+        `;
+      },
+
+      flipMemo(idx) {
+        if (this.memoLocked) return;
+        const card = this.memoCards[idx];
+        if (this.memoMatched.includes(card.pairId) || this.memoFlipped.includes(idx)) return;
+        sfx.click(); this.memoFlipped.push(idx); this.renderMemo();
+        if (this.memoFlipped.length === 2) {
+          this.memoMoves++; this.memoLocked = true;
+          const [i1, i2] = this.memoFlipped; const c1 = this.memoCards[i1]; const c2 = this.memoCards[i2];
+          if (c1.pairId === c2.pairId && c1.side !== c2.side) { sfx.hit(); this.memoMatched.push(c1.pairId); this.markMastered(c1.pairId, 20); this.memoFlipped = []; this.memoLocked = false; this.renderMemo(); }
+          else { setTimeout(() => { this.memoFlipped = []; this.memoLocked = false; this.renderMemo(); }, 1300); }
+        }
+      },
+
+      startShooter(cat) {
+        sfx.click(); this.stopTimers(); this.currentCat = cat;
+        this.shooterQueue = this.shuffle(this.getPairsByCat(cat)); this.shooterIndex = 0; this.shield = 100;
+        this.lasers = []; this.particles = []; this.feedbackMsg = ''; this.feedbackTimer = 0; this.shooterActive = true;
+        const root = document.getElementById('game-root');
+        root.innerHTML = `
+          <div class="space-y-3 pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button onclick="game.showMenu()" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">← Menú</button>
+              <span class="font-arcade text-sm text-teal-300 uppercase">🚀 Defensa Láser • ${this.escapeHtml(cat)}</span>
+              <div class="flex items-center gap-2">
+                <button onclick="game.setShooterSpeed('slow')" id="btn-spd-slow" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${this.shooterSpeed === 'slow' ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-slate-900 text-slate-300 border-slate-700'}">🐢 LENTO</button>
+                <button onclick="game.setShooterSpeed('comfortable')" id="btn-spd-comf" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${this.shooterSpeed === 'comfortable' ? 'bg-teal-500 text-slate-950 border-teal-300' : 'bg-slate-900 text-slate-300 border-slate-700'}">🚀 CÓMODO</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between font-mono-code text-xs px-1">
+              <span id="shooter-progress" class="text-slate-300">Nave 1 / ${this.shooterQueue.length}</span>
+              <span id="shooter-shield" class="text-emerald-400 font-bold">Escudo: 100%</span>
+            </div>
+            <div class="arcade-panel rounded-2xl p-2"><canvas id="shooter-canvas"></canvas></div>
+            <div id="shooter-buttons" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+        `;
+        this.canvas = document.getElementById('shooter-canvas'); this.ctx = this.canvas.getContext('2d'); this.resizeCanvas();
+        this.stars = Array.from({ length: 45 }, () => ({ x: Math.random() * this.canvas.width, y: Math.random() * this.canvas.height, r: Math.random() * 1.6 + 0.5, vy: Math.random() * 0.4 + 0.15 }));
+        this.spawnEnemy(); this.shooterLoop();
+      },
+
+      setShooterSpeed(spd) {
+        sfx.click(); this.shooterSpeed = spd;
+        if (this.enemy) this.enemy.vy = spd === 'slow' ? 0.18 : 0.34;
+        const bSlow = document.getElementById('btn-spd-slow'); const bComf = document.getElementById('btn-spd-comf');
+        if (bSlow && bComf) {
+          bSlow.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${spd === 'slow' ? 'bg-emerald-500 text-slate-950 border-emerald-300' : 'bg-slate-900 text-slate-300 border-slate-700'}`;
+          bComf.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border ${spd === 'comfortable' ? 'bg-teal-500 text-slate-950 border-teal-300' : 'bg-slate-900 text-slate-300 border-slate-700'}`;
+        }
+      },
+
+      resizeCanvas() {
+        if (!this.canvas || !this.canvas.parentElement) return;
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = Math.max(300, Math.floor(rect.width - 16)); this.canvas.height = 360;
+        if (this.enemy) this.enemy.x = this.canvas.width / 2;
+        if (this.turrets && this.turrets.length === 4) this.turrets.forEach((t, idx) => { t.x = (this.canvas.width / 4) * idx + (this.canvas.width / 8); });
+      },
+
+      spawnEnemy() {
+        if (this.shooterIndex >= this.shooterQueue.length || this.shield <= 0) { this.finishShooter(); return; }
+        const pair = this.shooterQueue[this.shooterIndex]; const w = this.canvas ? this.canvas.width : 640;
+        this.enemy = { pair, x: w / 2, y: 58, vy: this.shooterSpeed === 'slow' ? 0.18 : 0.34, pulse: 0 };
+        const distractors = this.getDistractors(pair, 3);
+        const options = this.shuffle([{ text: pair.right, correct: true }, ...distractors.map(d => ({ text: d.right, correct: false }))]);
+        this.turrets = options.map((opt, idx) => ({ idx, text: opt.text, correct: opt.correct, x: (w / 4) * idx + (w / 8), y: 318 }));
+        const progEl = document.getElementById('shooter-progress'); const shEl = document.getElementById('shooter-shield');
+        if (progEl) progEl.textContent = `Nave ${this.shooterIndex + 1} / ${this.shooterQueue.length}`;
+        if (shEl) { shEl.textContent = `Escudo: ${this.shield}%`; shEl.className = `font-bold ${this.shield > 50 ? 'text-emerald-400' : this.shield > 25 ? 'text-amber-400' : 'text-rose-400'}`; }
+        const btnBox = document.getElementById('shooter-buttons');
+        if (btnBox) {
+          const labels = ['A', 'B', 'C', 'D'];
+          btnBox.innerHTML = this.turrets.map((t, idx) => `<button onclick="game.fireTurret(${idx})" class="btn-arcade text-left p-3 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-teal-500/35 hover:border-teal-400 text-xs sm:text-sm text-slate-100 flex items-start gap-2.5 leading-snug whitespace-pre-line"><span class="shrink-0 w-6 h-6 rounded-lg bg-teal-500/20 border border-teal-400/50 text-teal-300 font-arcade font-bold flex items-center justify-center text-xs">${labels[idx]}</span><span>${this.escapeHtml(t.text)}</span></button>`).join('');
+        }
+      },
+
+      fireTurret(idx) {
+        if (!this.shooterActive || !this.enemy || !this.turrets[idx]) return;
+        const turret = this.turrets[idx]; sfx.laser();
+        this.lasers.push({ x: turret.x, y: turret.y - 12, tx: this.enemy.x, ty: this.enemy.y, progress: 0, color: turret.correct ? '#34d399' : '#f43f5e' });
+        if (turret.correct) {
+          sfx.hit(); this.spawnExplosion(this.enemy.x, this.enemy.y, '#34d399'); this.markMastered(this.enemy.pair.id, 20);
+          this.feedbackMsg = '¡IMPACTO DIRECTO! +20 XP'; this.feedbackColor = '#34d399'; this.feedbackTimer = 60;
+          this.shooterIndex++; this.enemy = null;
+          setTimeout(() => { if (this.shooterActive) this.spawnEnemy(); }, 320);
+        } else {
+          sfx.boom(); this.shield = Math.max(0, this.shield - 20); this.markMistake(this.enemy.pair.id);
+          this.spawnExplosion(turret.x, turret.y - 20, '#f43f5e');
+          this.feedbackMsg = '¡FALLO! -20% ESCUDO'; this.feedbackColor = '#f43f5e'; this.feedbackTimer = 60;
+          const shEl = document.getElementById('shooter-shield'); if (shEl) shEl.textContent = `Escudo: ${this.shield}%`;
+          if (this.shield <= 0) this.finishShooter();
+        }
+      },
+
+      spawnExplosion(x, y, color) {
+        for (let i = 0; i < 18; i++) {
+          const angle = Math.random() * Math.PI * 2; const speed = Math.random() * 3.5 + 1;
+          this.particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 28, color });
+        }
+      },
+
+      wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+        const words = text.split(' '); let line = ''; const lines = [];
+        for (let n = 0; n < words.length; n++) {
+          const testLine = line + words[n] + ' ';
+          if (ctx.measureText(testLine).width > maxWidth && n > 0) { lines.push(line.trim()); line = words[n] + ' '; }
+          else { line = testLine; }
+        }
+        lines.push(line.trim());
+        const startY = y - ((lines.length - 1) * lineHeight) / 2;
+        lines.forEach((l, i) => ctx.fillText(l, x, startY + i * lineHeight));
+        return lines.length;
+      },
+
+      shooterLoop() {
+        if (!this.shooterActive || !this.ctx || !this.canvas) return;
+        const ctx = this.ctx; const w = this.canvas.width; const h = this.canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        this.stars.forEach(s => { s.y += s.vy; if (s.y > h) { s.y = 0; s.x = Math.random() * w; } ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); });
+        ctx.strokeStyle = this.shield > 40 ? 'rgba(52, 211, 153, 0.5)' : 'rgba(244, 63, 94, 0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(16, h - 42); ctx.lineTo(w - 16, h - 42); ctx.stroke();
+        const tLabels = ['A', 'B', 'C', 'D'];
+        this.turrets.forEach((t, i) => {
+          ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(t.x, h - 22, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#99f6e4'; ctx.font = 'bold 12px "Chakra Petch", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(tLabels[i], t.x, h - 22);
+        });
+        if (this.enemy) {
+          this.enemy.y += this.enemy.vy;
+          const boxW = Math.min(w - 24, 560); ctx.font = 'bold 13px "Inter", sans-serif';
+          const words = this.enemy.pair.left.split(' '); let tmpLine = ''; let lineCount = 1;
+          for (let n = 0; n < words.length; n++) {
+            const test = tmpLine + words[n] + ' ';
+            if (ctx.measureText(test).width > boxW - 28 && n > 0) { lineCount++; tmpLine = words[n] + ' '; }
+            else { tmpLine = test; }
+          }
+          const boxH = Math.max(68, lineCount * 17 + 34); const bx = this.enemy.x - boxW / 2; const by = this.enemy.y - boxH / 2;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.96)'; ctx.strokeStyle = '#14b8a6'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, by, boxW, boxH, 12); else ctx.rect(bx, by, boxW, boxH); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#5eead4'; ctx.font = 'bold 10px "JetBrains Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(this.enemy.pair.cat.toUpperCase(), this.enemy.x, by + 15);
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px "Inter", sans-serif';
+          this.wrapCanvasText(ctx, this.enemy.pair.left, this.enemy.x, by + 24 + (boxH - 26) / 2, boxW - 28, 17);
+          if (this.enemy.y + boxH / 2 >= h - 42) {
+            sfx.boom(); this.shield = Math.max(0, this.shield - 25); this.markMistake(this.enemy.pair.id);
+            this.spawnExplosion(this.enemy.x, h - 46, '#f43f5e'); this.feedbackMsg = '¡IMPACTO EN ESCUDO! -25%'; this.feedbackColor = '#f43f5e'; this.feedbackTimer = 60;
+            this.shooterIndex++; this.enemy = null;
+            if (this.shield <= 0) { this.finishShooter(); return; }
+            setTimeout(() => { if (this.shooterActive) this.spawnEnemy(); }, 350);
+          }
+        }
+        this.lasers = this.lasers.filter(l => {
+          l.progress += 0.22; const cx = l.x + (l.tx - l.x) * l.progress; const cy = l.y + (l.ty - l.y) * l.progress;
+          ctx.strokeStyle = l.color; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(cx, cy); ctx.stroke();
+          return l.progress < 1;
+        });
+        this.particles = this.particles.filter(p => {
+          p.x += p.vx; p.y += p.vy; p.life--; ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / 28);
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.8, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+          return p.life > 0;
+        });
+        if (this.feedbackTimer > 0) {
+          this.feedbackTimer--; ctx.fillStyle = this.feedbackColor; ctx.font = 'bold 14px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(this.feedbackMsg, w / 2, 24);
+        }
+        this.rafId = requestAnimationFrame(() => this.shooterLoop());
+      },
+
+      finishShooter() {
+        this.stopTimers(); const won = this.shield > 0; const root = document.getElementById('game-root');
+        root.innerHTML = `
+          <div class="arcade-panel rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto pop-in">
+            <div class="text-5xl">${won ? '🚀' : '💥'}</div>
+            <h2 class="font-arcade text-2xl font-bold ${won ? 'text-emerald-400' : 'text-rose-400'} uppercase">${won ? '¡Sector Defendido!' : 'Escudo Caído'}</h2>
+            <p class="text-sm text-slate-300">Escudo restante: <strong>${this.shield}%</strong> en <strong>${this.escapeHtml(this.currentCat)}</strong>.</p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button onclick="game.startShooter('${this.currentCat.replace(/'/g, "\\'")}')" class="btn-arcade px-4 py-2.5 rounded-xl bg-teal-500 text-slate-950 font-bold text-sm">Volver a Jugar</button>
+              <button onclick="game.showMenu()" class="btn-arcade px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Volver al Menú</button>
+            </div>
+          </div>
+        `;
+      },
+
+      startBoss(cat) {
+        sfx.click(); this.stopTimers(); this.currentCat = cat;
+        this.bossQueue = this.shuffle(this.getPairsByCat(cat)); this.bossIdx = 0;
+        this.bossMaxHp = this.bossQueue.length * 100; this.bossHp = this.bossMaxHp; this.playerHp = 100;
+        this.bossLog = '¡El Jefe de Dermatología I ha aparecido! Responde en menos de 15s para golpe crítico.';
+        this.bossName = cat === 'ALL_MISTAKES' ? 'Tormenta de Fallos' : `Jefe: ${cat}`;
+        this.prepareBossTurn();
+      },
+
+      prepareBossTurn() {
+        if (this.bossTimerId) clearInterval(this.bossTimerId);
+        if (this.bossHp <= 0 || this.playerHp <= 0 || this.bossIdx >= this.bossQueue.length) { this.renderBossResult(); return; }
+        const pair = this.bossQueue[this.bossIdx]; const distractors = this.getDistractors(pair, 3);
+        this.bossOptions = this.shuffle([{ text: pair.right, correct: true }, ...distractors.map(d => ({ text: d.right, correct: false }))]);
+        this.bossAnswered = false; this.bossTimer = 25; this.renderBoss();
+        this.bossTimerId = setInterval(() => {
+          if (this.bossAnswered) return;
+          this.bossTimer--; const tEl = document.getElementById('boss-timer'); if (tEl) tEl.textContent = `${this.bossTimer}s`;
+          if (this.bossTimer <= 0) { clearInterval(this.bossTimerId); this.answerBoss(-1); }
+        }, 1000);
+      },
+
+      renderBoss() {
+        const root = document.getElementById('game-root'); const pair = this.bossQueue[this.bossIdx];
+        const bossPct = Math.max(0, Math.round((this.bossHp / this.bossMaxHp) * 100)); const labels = ['A', 'B', 'C', 'D'];
+        const optsHtml = this.bossOptions.map((opt, idx) => `<button ${this.bossAnswered ? 'disabled' : ''} onclick="game.answerBoss(${idx})" class="btn-arcade w-full text-left p-3.5 rounded-xl border text-xs sm:text-sm leading-snug whitespace-pre-line flex items-start gap-2.5 ${this.bossAnswered ? (opt.correct ? 'bg-emerald-500/25 border-emerald-400 text-emerald-100' : 'bg-slate-900/60 border-slate-800 text-slate-500') : 'bg-slate-900/95 hover:bg-slate-800 border-rose-500/35 hover:border-teal-400 text-slate-100'}"><span class="shrink-0 w-6 h-6 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-300 font-arcade font-bold flex items-center justify-center text-xs">${labels[idx]}</span><span>${this.escapeHtml(opt.text)}</span></button>`).join('');
+        root.innerHTML = `
+          <div class="max-w-3xl mx-auto w-full space-y-4 pop-in">
+            <div class="flex items-center justify-between">
+              <button onclick="game.showMenu()" class="btn-arcade px-3 py-1.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">← Menú</button>
+              <span class="font-mono-code text-xs text-slate-400">Turno ${this.bossIdx + 1} / ${this.bossQueue.length}</span>
+              <span id="boss-timer" class="font-mono-code text-sm font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40">${this.bossTimer}s</span>
+            </div>
+            <div class="arcade-panel rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 border-rose-500/40">
+              <div>
+                <div class="flex justify-between text-xs font-arcade font-bold mb-1"><span class="text-rose-400 uppercase">👾 ${this.escapeHtml(this.bossName)}</span><span class="text-rose-300">${this.bossHp} / ${this.bossMaxHp} HP</span></div>
+                <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-rose-900"><div class="h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300" style="width:${bossPct}%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-arcade font-bold mb-1"><span class="text-emerald-400 uppercase">🛡️ Tu Escudo Cutáneo</span><span class="text-emerald-300">${this.playerHp} / 100 HP</span></div>
+                <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-emerald-900"><div class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 transition-all duration-300" style="width:${this.playerHp}%"></div></div>
+              </div>
+            </div>
+            <div class="text-center font-mono-code text-xs text-teal-300">${this.escapeHtml(this.bossLog)}</div>
+            <div class="arcade-panel rounded-2xl p-5"><p class="text-base sm:text-lg font-bold text-white leading-relaxed">${this.escapeHtml(pair.left)}</p></div>
+            <div class="space-y-2.5">${optsHtml}</div>
+            ${this.bossAnswered ? `<button onclick="game.nextBossTurn()" class="btn-arcade w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-arcade font-bold text-sm">Siguiente Turno →</button>` : ''}
+          </div>
+        `;
+      },
+
+      answerBoss(idx) {
+        if (this.bossAnswered) return;
+        this.bossAnswered = true; if (this.bossTimerId) clearInterval(this.bossTimerId);
+        const pair = this.bossQueue[this.bossIdx];
+        const isCorrect = idx >= 0 && this.bossOptions[idx] && this.bossOptions[idx].correct;
+        if (isCorrect) {
+          sfx.hit(); const crit = this.bossTimer >= 10; const dmg = crit ? 130 : 100;
+          this.bossHp = Math.max(0, this.bossHp - dmg); this.markMastered(pair.id, crit ? 25 : 15);
+          this.bossLog = crit ? `¡ATAQUE CRÍTICO (-${dmg} HP al Jefe)! +25 XP` : `¡Golpe certero (-${dmg} HP al Jefe)! +15 XP`;
+        } else {
+          sfx.boom(); this.playerHp = Math.max(0, this.playerHp - 25); this.markMistake(pair.id);
+          this.bossLog = idx === -1 ? '¡Se acabó el tiempo! El Jefe contraataca (-25 HP).' : '¡Respuesta incorrecta! El Jefe contraataca (-25 HP).';
+        }
+        this.renderBoss();
+      },
+
+      nextBossTurn() { sfx.click(); this.bossIdx++; this.prepareBossTurn(); },
+      renderBossResult() {
+        this.stopTimers(); const won = this.playerHp > 0; const root = document.getElementById('game-root');
+        root.innerHTML = `
+          <div class="arcade-panel rounded-2xl p-8 text-center space-y-4 max-w-lg mx-auto pop-in">
+            <div class="text-5xl">${won ? '👑' : '💀'}</div>
+            <h2 class="font-arcade text-2xl font-bold ${won ? 'text-emerald-400' : 'text-rose-400'} uppercase">${won ? '¡Jefe Derrotado!' : 'Derrota Clínica'}</h2>
+            <p class="text-sm text-slate-300">${won ? 'Dominaste la batalla contra' : 'El jefe te superó en'} <strong>${this.escapeHtml(this.bossName)}</strong>.</p>
+            <div class="flex flex-wrap justify-center gap-3 pt-2">
+              <button onclick="game.startBoss('${this.currentCat.replace(/'/g, "\\'")}')" class="btn-arcade px-4 py-2.5 rounded-xl bg-rose-500 text-white font-bold text-sm">Revancha</button>
+              <button onclick="game.showMenu()" class="btn-arcade px-4 py-2.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Volver al Menú</button>
+            </div>
+          </div>
+        `;
+      },
+
+      openAnkiModal() { sfx.click(); const m = document.getElementById('anki-modal'); if (m) m.classList.remove('hidden'); this.setAnkiExport(this.mistakes.length > 0 ? 'mistakes' : 'all'); },
+      closeAnkiModal() { sfx.click(); const m = document.getElementById('anki-modal'); if (m) m.classList.add('hidden'); const st = document.getElementById('anki-status'); if (st) st.classList.add('hidden'); },
+      setAnkiExport(mode) {
+        const list = mode === 'mistakes' ? DERMA1_PAIRS.filter(p => this.mistakes.includes(p.id)) : DERMA1_PAIRS;
+        const ta = document.getElementById('anki-textarea'); if (!ta) return;
+        ta.value = list.length ? list.map(p => `${p.left.replace(/;/g, ',')} ; ${p.right.replace(/\n/g, ' ').replace(/;/g, ',')}`).join('\n') : 'No tienes fallos registrados todavía.';
+      },
+      copyAnkiText() {
+        const ta = document.getElementById('anki-textarea'); const st = document.getElementById('anki-status'); if (!ta) return;
+        ta.select(); ta.setSelectionRange(0, 99999);
+        try { document.execCommand('copy'); sfx.hit(); if (st) st.classList.remove('hidden'); } catch (e) {}
+      }
+    };
+
+    window.addEventListener('resize', () => game.resizeCanvas());
+    window.addEventListener('keydown', (e) => {
+      if (game.shooterActive && ['1', '2', '3', '4'].includes(e.key)) game.fireTurret(parseInt(e.key, 10) - 1);
+      else if (game.bossQueue.length > 0 && !game.bossAnswered && document.getElementById('boss-timer') && ['1', '2', '3', '4'].includes(e.key)) game.answerBoss(parseInt(e.key, 10) - 1);
+      else if (game.ankiDeck.length > 0 && game.ankiIndex < game.ankiDeck.length && e.code === 'Space' && !game.shooterActive && !document.getElementById('boss-timer')) { e.preventDefault(); game.flipAnki(); }
+    });
+    window.onload = () => game.init();
+  </script>
+</body>
+</html>
