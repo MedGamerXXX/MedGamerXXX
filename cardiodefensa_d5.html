@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CARDIODEFENSA — Día 5 (Modo Defensa Clínica)</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-alt: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --gold: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top, #131c31 0%, var(--bg) 70%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 14px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hud {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--danger);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    @media (max-width: 720px) {
+      .hud { grid-template-columns: 1fr 1fr; }
+    }
+
+    .brand h1 {
+      font-size: 1.2rem;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+    }
+
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+    }
+
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .hp-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: #1f2937;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .hp-bar {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--danger), var(--success));
+      transition: width 0.3s ease;
+    }
+
+    .wave-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .wave-btn {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .wave-btn.active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    .arena {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .threat-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .threat-badge {
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #fda4af;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .progress-txt {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .ecg-line {
+      height: 36px;
+      background: #060a12;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      overflow: hidden;
+    }
+
+    .ecg-line svg {
+      width: 100%;
+      height: 26px;
+      stroke: var(--success);
+      fill: none;
+      stroke-width: 2.2;
+    }
+
+    .case-card {
+      background: var(--panel-alt);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+      font-size: 1.02rem;
+      line-height: 1.55;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .opt-btn {
+      background: #162033;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 13px 16px;
+      text-align: left;
+      font-size: 0.95rem;
+      cursor: pointer;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      transition: all 0.15s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #1d2b44;
+    }
+
+    .opt-key {
+      background: var(--panel-alt);
+      color: var(--accent);
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      flex-shrink: 0;
+    }
+
+    .opt-btn.correct {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--success);
+    }
+
+    .opt-btn.wrong {
+      background: rgba(244, 63, 94, 0.18);
+      border-color: var(--danger);
+    }
+
+    .feedback {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feedback.show { display: flex; }
+
+    .feedback-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .feedback-title.ok { color: var(--success); }
+    .feedback-title.bad { color: var(--danger); }
+
+    .feedback-body {
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .feedback-body strong { color: var(--gold); }
+
+    .next-btn {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #090d16;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .summary {
+      text-align: center;
+      padding: 24px 12px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .summary.show { display: flex; }
+
+    .summary h2 { font-size: 1.5rem; color: var(--gold); }
+
+    .summary-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .action-btn {
+      background: var(--danger);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn.secondary {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <div class="brand">
+        <h1>CARDIODEFENSA • DÍA 5</h1>
+        <span>Cierre Cardiovascular ENARM</span>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Integridad Miocárdica</div>
+        <div class="stat-val" id="hpText">100%</div>
+        <div class="hp-bar-wrap"><div class="hp-bar" id="hpBar"></div></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Puntos / Racha</div>
+        <div class="stat-val"><span id="scoreText">0</span> <span style="color:var(--gold);font-size:0.88rem;" id="streakText">x1</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Amenazas Neutralizadas</div>
+        <div class="stat-val" id="clearedText">0 / 0</div>
+      </div>
+    </header>
+
+    <div class="wave-selector" id="waveSelector">
+      <button class="wave-btn active" data-wave="all">Todas las Oleadas (25)</button>
+      <button class="wave-btn" data-wave="ic">Oleada 1: Insuficiencia Cardíaca</button>
+      <button class="wave-btn" data-wave="miocardio">Oleada 2: Miocardiopatías</button>
+      <button class="wave-btn" data-wave="pericardio">Oleada 3: Pericardio</button>
+      <button class="wave-btn" data-wave="aorta">Oleada 4: Aorta y Crisis HTA</button>
+      <button class="wave-btn" data-wave="acls">Oleada 5: Choque, TEP y ACLS</button>
+    </div>
+
+    <main class="arena" id="gameArena">
+      <div class="threat-header">
+        <span class="threat-badge" id="waveBadge">OLEADA 1 • INSUFICIENCIA CARDÍACA</span>
+        <span class="progress-txt" id="qCounter">Amenaza 1 de 25</span>
+      </div>
+
+      <div class="ecg-line">
+        <svg viewBox="0 0 600 30" preserveAspectRatio="none">
+          <polyline id="ecgPoly" points="0,15 70,15 80,10 90,15 105,15 112,26 122,2 132,24 140,15 165,15 180,8 195,15 300,15 310,10 320,15 335,15 342,26 352,2 362,24 370,15 395,15 410,8 425,15 600,15" />
+        </svg>
+      </div>
+
+      <div class="case-card" id="questionText"></div>
+      <div class="options" id="optionsBox"></div>
+
+      <div class="feedback" id="feedbackBox">
+        <div class="feedback-title" id="feedbackTitle"></div>
+        <div class="feedback-body" id="feedbackBody"></div>
+        <button class="next-btn" id="nextBtn" type="button">Siguiente amenaza &rarr;</button>
+      </div>
+    </main>
+
+    <section class="arena summary" id="summaryBox">
+      <h2 id="summaryTitle">¡Guardia Completada!</h2>
+      <p id="summaryStats" style="color:var(--muted);"></p>
+      <div class="summary-actions">
+        <button class="action-btn" id="retryWrongBtn" type="button">Repasar solo fallos (0)</button>
+        <button class="action-btn secondary" id="restartAllBtn" type="button">Reiniciar Oleada</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      // OLEADA 1: INSUFICIENCIA CARDÍACA
+      {
+        wave: "ic",
+        waveName: "OLEADA 1 • INSUFICIENCIA CARDÍACA",
+        q: "Paciente de 64 años con disnea de esfuerzos, FEVI de 34 % y TFG de 55 mL/min. Ya recibe enalapril, bisoprolol y espironolactona. ¿Cuál es la conducta farmacológica que reduce mortalidad y hospitalizaciones?",
+        opts: [
+          "Agregar digoxina y verapamilo",
+          "Cambiar enalapril por sacubitrilo/valsartán (tras 36 h de lavado) y agregar dapagliflozina o empagliflozina",
+          "Suspender bisoprolol e iniciar diltiazem",
+          "Iniciar pioglitazona e ivabradina"
+        ],
+        ans: 1,
+        exp: "Los <strong>4 pilares de la cuádruple terapia en IC-FEr (FEVI &le; 40 %)</strong> son: <strong>ARNI (sacubitrilo/valsartán)</strong>, <strong>betabloqueador</strong> (bisoprolol, carvedilol o succinato de metoprolol), <strong>ARM</strong> (espironolactona/eplerenona) e <strong>iSGLT2</strong> (dapagliflozina/empagliflozina). Al pasar de IECA a ARNI se deben esperar <strong>36 horas</strong> para evitar angioedema."
+      },
+      {
+        wave: "ic",
+        waveName: "OLEADA 1 • INSUFICIENCIA CARDÍACA",
+        q: "Hombre de 70 años llega a Urgencias por disnea súbita; presenta estertores crepitantes bibasales, ingurgitación yugular, extremidades tibias y PA de 145/90 mmHg (Perfil B de Stevenson: caliente y húmedo). ¿Cuál es el manejo inicial de elección?",
+        opts: [
+          "Dobutamina IV en infusión continua sin diurético",
+          "Carga rápida de 1,000 mL de solución salina 0.9 %",
+          "Furosemida IV + vasodilatador (nitroglicerina IV)",
+          "Norepinefrina IV y metoprolol IV"
+        ],
+        ans: 2,
+        exp: "El <strong>Perfil B (caliente y húmedo)</strong> es el más frecuente en IC aguda: hay congestión sin hipoperfusión y PA conservada (&gt; 110 mmHg), por lo que se trata con <strong>diuréticos de asa IV (furosemida)</strong> y <strong>vasodilatadores (nitroglicerina)</strong>. Los inotrópicos se reservan para el Perfil C (frío y húmedo con hipotensión)."
+      },
+      {
+        wave: "ic",
+        waveName: "OLEADA 1 • INSUFICIENCIA CARDÍACA",
+        q: "Paciente con IC-FEr en ritmo sinusal con FEVI de 30 %, clase NYHA III, que persiste con frecuencia cardíaca de 78 lpm a pesar de dosis máxima tolerada de carvedilol. ¿Qué fármaco está indicado para reducir hospitalizaciones?",
+        opts: [
+          "Ivabradina",
+          "Verapamilo",
+          "Flecainida",
+          "Amlodipino"
+        ],
+        ans: 0,
+        exp: "La <strong>ivabradina</strong> (inhibidor de canales $I_f$ del nodo sinusal) está indicada en pacientes sintomáticos con <strong>FEVI &le; 35 %</strong> en <strong>ritmo sinusal</strong> y <strong>FC &ge; 70 lpm</strong> pese a dosis máxima de betabloqueador."
+      },
+      {
+        wave: "ic",
+        waveName: "OLEADA 1 • INSUFICIENCIA CARDÍACA",
+        q: "Paciente con IC-FEr en clase NYHA II–III tras 4 meses de terapia médica óptima, con FEVI de 28 % y QRS de 165 ms con morfología de bloqueo de rama izquierda (BRIHH) en ritmo sinusal. ¿Qué dispositivo ofrece mayor beneficio?",
+        opts: [
+          "Marcapasos unicameral VVI",
+          "Terapia de resincronización cardíaca con desfibrilador (TRC-D)",
+          "Únicamente ablación del nodo AV",
+          "Balón de contrapulsación intraaórtico permanente"
+        ],
+        ans: 1,
+        exp: "Con <strong>FEVI &le; 35 %</strong>, ritmo sinusal y <strong>QRS &ge; 150 ms con morfología de BRIHH</strong> pese a tratamiento médico óptimo (&ge; 3 meses), está indicada la <strong>terapia de resincronización cardíaca (TRC)</strong> asociada a <strong>DAI</strong>."
+      },
+      {
+        wave: "ic",
+        waveName: "OLEADA 1 • INSUFICIENCIA CARDÍACA",
+        q: "Mujer de 76 años tratada con digoxina y furosemida acude por náuseas, visión de halos amarillentos (xantopsia) y bigeminismo ventricular en el ECG. ¿Qué alteración electrolítica precipita con mayor frecuencia este cuadro y cuál es su antídoto específico?",
+        opts: [
+          "Hipernatremia; sulfato de magnesio",
+          "Hipokalemia; fragmentos Fab antidigoxina",
+          "Hipocalcemia; gluconato de calcio",
+          "Hiperkalemia leve; bicarbonato de sodio"
+        ],
+        ans: 1,
+        exp: "La <strong>hipokalemia</strong> inducida por diuréticos de asa aumenta la unión de la digoxina a la bomba Na+/K+-ATPasa y desencadena <strong>intoxicación digitálica</strong> (xantopsia, síntomas GI, arritmias). En toxicidad grave se administran <strong>fragmentos Fab antidigoxina</strong>."
+      },
+
+      // OLEADA 2: MIOCARDIOPATÍAS
+      {
+        wave: "miocardio",
+        waveName: "OLEADA 2 • MIOCARDIOPATÍAS",
+        q: "Varón de 19 años, futbolista, presenta síncope durante el entrenamiento. A la auscultación se detecta un soplo sistólico en borde esternal izquierdo que aumenta de intensidad con la maniobra de Valsalva y disminuye al ponerse en cuclillas. ¿Cuál es el diagnóstico y su herencia?",
+        opts: [
+          "Estenosis aórtica bivalva; autosómica recesiva",
+          "Miocardiopatía hipertrófica obstructiva; autosómica dominante (MYH7 / MYBPC3)",
+          "Comunicación interauricular ostium secundum; ligada al X",
+          "Pericarditis constrictiva; esporádica"
+        ],
+        ans: 1,
+        exp: "La <strong>miocardiopatía hipertrófica (MCH)</strong> es autosómica dominante (mutaciones en <strong>MYH7 y MYBPC3</strong>) y es la <strong>causa #1 de muerte súbita en jóvenes y deportistas</strong>. Al disminuir la precarga (<strong>Valsalva o bipedestación</strong>), aumenta la obstrucción dinámica del tracto de salida y el soplo se intensifica."
+      },
+      {
+        wave: "miocardio",
+        waveName: "OLEADA 2 • MIOCARDIOPATÍAS",
+        q: "En el paciente anterior con miocardiopatía hipertrófica obstructiva sintomática, ¿qué fármaco constituye la primera línea de tratamiento y cuáles están contraindicados?",
+        opts: [
+          "Primera línea: digoxina; evitar betabloqueadores",
+          "Primera línea: betabloqueadores (propranolol/metoprolol); evitar digoxina, nitratos y vasodilatadores",
+          "Primera línea: nitroglicerina sublingual; evitar verapamilo",
+          "Primera línea: furosemida a dosis altas; evitar disopiramida"
+        ],
+        ans: 1,
+        exp: "En la MCH obstructiva se usan <strong>betabloqueadores</strong> (o verapamilo/diltiazem) para prolongar la diástole y reducir el gradiente. Están contraindicados <strong>digoxina</strong> (inotrópico positivo) y <strong>nitratos/vasodilatadores</strong> (reducen precarga y empeoran la obstrucción)."
+      },
+      {
+        wave: "miocardio",
+        waveName: "OLEADA 2 • MIOCARDIOPATÍAS",
+        q: "Mujer de 66 años acude por dolor torácico opresivo intenso tras recibir la noticia del fallecimiento de su hijo. El ECG muestra elevación del ST en V2–V5 y troponina discretamente elevada, pero la coronariografía no tiene lesiones obstructivas y la ventriculografía muestra acinesia apical con hipercontractilidad basal. ¿Diagnóstico?",
+        opts: [
+          "Miocardiopatía de Takotsubo (por estrés)",
+          "Miocardiopatía restrictiva por hemocromatosis",
+          "Disección aórtica Stanford A",
+          "Estenosis mitral reumática"
+        ],
+        ans: 0,
+        exp: "La <strong>miocardiopatía de Takotsubo</strong> afecta típicamente a <strong>mujeres posmenopáusicas</strong> tras estrés emocional/físico agudo, simula un IAMCEST pero con <strong>arterias coronarias sin obstrucción</strong> y abombamiento sistólico apical transitorio reversible."
+      },
+      {
+        wave: "miocardio",
+        waveName: "OLEADA 2 • MIOCARDIOPATÍAS",
+        q: "Varón de 68 años con insuficiencia cardíaca derecha predominante y síndrome del túnel del carpo bilateral. El ecocardiograma muestra paredes ventriculares engrosadas con aspecto brillante, pero el ECG presenta complejos QRS de bajo voltaje. ¿Cuál es la sospecha diagnóstica?",
+        opts: [
+          "Miocardiopatía hipertrófica sarcomérica",
+          "Amiloidosis cardíaca (miocardiopatía restrictiva)",
+          "Corazón de atleta",
+          "Miocardiopatía dilatada alcohólica"
+        ],
+        ans: 1,
+        exp: "La discordancia entre <strong>pseudohipertrofia ventricular en ecocardiograma</strong> y <strong>QRS de bajo voltaje en el ECG</strong>, asociada a túnel del carpo bilateral, es clásica de <strong>amiloidosis cardíaca</strong> (causa #1 de miocardiopatía restrictiva)."
+      },
+
+      // OLEADA 3: PERICARDIO
+      {
+        wave: "pericardio",
+        waveName: "OLEADA 3 • ENFERMEDADES DEL PERICARDIO",
+        q: "Varón de 32 años con antecedente de cuadro viral hace 1 semana consulta por dolor retroesternal punzante que empeora al acostarse e inspirar y mejora al inclinarse hacia adelante. El ECG muestra elevación cóncava difusa del ST y descenso del PR. ¿Cuál es el tratamiento de primera línea?",
+        opts: [
+          "Prednisona 1 mg/kg/día en monoterapia",
+          "Ibuprofeno (o AAS) a dosis altas + colchicina por 3 meses",
+          "Trombólisis con alteplasa y heparina",
+          "Nitroglicerina IV y clopidogrel"
+        ],
+        ans: 1,
+        exp: "En la <strong>pericarditis aguda idiopática/viral</strong> el tratamiento de elección es <strong>AINE a dosis altas (ibuprofeno 600 mg c/8 h o AAS) + colchicina por 3 meses</strong>. Los corticosteroides se evitan en primera línea porque duplican la recurrencia."
+      },
+      {
+        wave: "pericardio",
+        waveName: "OLEADA 3 • ENFERMEDADES DEL PERICARDIO",
+        q: "Paciente postoperado de cirugía cardíaca presenta hipotensión arterial (78/50 mmHg), ingurgitación yugular marcada, ruidos cardíacos velados y caída de la PAS de 18 mmHg durante la inspiración. ¿Qué estudio confirma el diagnóstico y cuál es el tratamiento inmediato?",
+        opts: [
+          "Angio-TC pulmonar; enoxaparina SC",
+          "Ecocardiograma transtorácico (colapso diastólico de AD/VD); pericardiocentesis urgente",
+          "Radiografía de tórax; furosemida IV en bolo",
+          "Cateterismo izquierdo; balón de contrapulsación"
+        ],
+        ans: 1,
+        exp: "La <strong>Tríada de Beck</strong> (hipotensión, ingurgitación yugular, ruidos velados) + <strong>pulso paradójico (&gt; 10 mmHg)</strong> define al <strong>taponamiento cardíaco</strong>. Se confirma con <strong>ecocardiograma</strong> (colapso de cavidades derechas) y se resuelve con <strong>pericardiocentesis urgente</strong> (evitar diuréticos)."
+      },
+      {
+        wave: "pericardio",
+        waveName: "OLEADA 3 • ENFERMEDADES DEL PERICARDIO",
+        q: "Varón de 58 años sufrió un IAM anterior extenso hace 4 semanas. Acude por fiebre, dolor torácico pleurítico y roce pericárdico. ¿Cuál es el diagnóstico y qué fármacos se indican?",
+        opts: [
+          "Síndrome de Dressler; AAS a dosis antiinflamatorias + colchicina",
+          "Ruptura de septum interventricular; nitroprusiato IV",
+          "Angina postinfarto; anticoagulación plena con warfarina",
+          "Tromboembolia pulmonar; alteplasa"
+        ],
+        ans: 0,
+        exp: "El <strong>síndrome de Dressler</strong> es una pericarditis autoinmune que aparece <strong>2 a 10 semanas post-IAM</strong>. Se trata con <strong>AAS + colchicina</strong> (se evitan otros AINE por interferir con la cicatriz miocárdica y la anticoagulación plena por riesgo de hemopericardio)."
+      },
+      {
+        wave: "pericardio",
+        waveName: "OLEADA 3 • ENFERMEDADES DEL PERICARDIO",
+        q: "Paciente con antecedente de tuberculosis pulmonar tratada hace años consulta por ascitis, hepatomegalia, edema periférico, signo de Kussmaul positivo y calcificación pericárdica en la radiografía lateral de tórax. ¿Cuál es el tratamiento definitivo?",
+        opts: [
+          "Pericardiectomía quirúrgica",
+          "Pericardiocentesis evacuadora",
+          "Colchicina por 6 meses",
+          "Implante de marcapasos bicameral"
+        ],
+        ans: 0,
+        exp: "La <strong>pericarditis constrictiva</strong> cursa con falla derecha crónica, <strong>signo de Kussmaul (+)</strong>, golpe pericárdico y calcificación pericárdica; su tratamiento definitivo es la <strong>pericardiectomía quirúrgica</strong>."
+      },
+
+      // OLEADA 4: AORTA Y CRISIS HIPERTENSIVAS
+      {
+        wave: "aorta",
+        waveName: "OLEADA 4 • SÍNDROME AÓRTICO Y CRISIS HTA",
+        q: "Varón de 62 años, hipertenso mal controlado, inicia súbitamente con dolor torácico desgarrante irradiado a región interescapular. Tiene PA de 195/110 mmHg en brazo derecho y 155/85 mmHg en brazo izquierdo, con FC de 108 lpm. La Angio-TC muestra disección desde la raíz aórtica (Stanford Tipo A). ¿Cuál es la conducta inmediata?",
+        opts: [
+          "Iniciar nitroprusiato IV primero para bajar PA y dar de alta al estabilizar",
+          "Controlar FC con esmolol/labetalol IV (meta FC < 60 lpm) seguido de vasodilatador si PAS > 120 mmHg, y cirugía cardíaca de urgencia",
+          "Trombólisis IV con tenecteplasa por sospecha de infarto",
+          "Manejo exclusivamente médico con captopril oral"
+        ],
+        ans: 1,
+        exp: "En la <strong>disección aórtica Stanford Tipo A</strong> (afecta aorta ascendente) la <strong>cirugía de urgencia</strong> es obligatoria. Farmacológicamente, <strong>SIEMPRE se inicia primero betabloqueador IV (esmolol/labetalol)</strong> para bajar FC &lt; 60 lpm antes de dar vasodilatadores (nitroprusiato/nicardipino)."
+      },
+      {
+        wave: "aorta",
+        waveName: "OLEADA 4 • SÍNDROME AÓRTICO Y CRISIS HTA",
+        q: "¿En qué paciente está indicado realizar tamizaje único con ultrasonido abdominal para detectar aneurisma de aorta abdominal (AAA) y a partir de qué diámetro en hombres se indica reparación electiva?",
+        opts: [
+          "Mujeres de 40–50 años no fumadoras; diámetro &ge; 3.5 cm",
+          "Varones de 65–75 años que hayan fumado alguna vez; diámetro &ge; 5.5 cm",
+          "Todos los adultos &gt; 50 años; diámetro &ge; 4.0 cm",
+          "Varones diabéticos &gt; 45 años; diámetro &ge; 7.0 cm"
+        ],
+        ans: 1,
+        exp: "Se recomienda ultrasonido abdominal único en <strong>varones de 65–75 años con antecedente de tabaquismo</strong>. La reparación quirúrgica/endovascular (EVAR) se indica con diámetro <strong>&ge; 5.5 cm en hombres</strong> (<strong>&ge; 5.0 cm en mujeres</strong>) o crecimiento &gt; 0.5 cm en 6 meses."
+      },
+      {
+        wave: "aorta",
+        waveName: "OLEADA 4 • SÍNDROME AÓRTICO Y CRISIS HTA",
+        q: "Mujer de 55 años acude a consulta por cefalea leve y cifra de PA de 190/115 mmHg. Exploración neurológica, fondo de ojo, ECG, creatinina y troponinas completamente normales. ¿Cómo se clasifica y cómo se maneja?",
+        opts: [
+          "Emergencia hipertensiva; nitroprusiato IV en UCI para bajar PA a 120/80 en 15 minutos",
+          "Urgencia hipertensiva; reiniciar/ajustar antihipertensivos vía oral para reducir la PA gradualmente en 24–48 horas",
+          "Emergencia hipertensiva; nifedipino sublingual 10 mg",
+          "Hipertensión reactiva; no requiere seguimiento"
+        ],
+        ans: 1,
+        exp: "PA &ge; 180/120 mmHg <strong>sin daño agudo a órgano blanco</strong> es una <strong>urgencia hipertensiva</strong>: se maneja con fármacos <strong>orales</strong> reduciendo la PA en <strong>24–48 h</strong>. El nifedipino sublingual está contraindicado por riesgo de isquemia cerebral/coronaria."
+      },
+      {
+        wave: "aorta",
+        waveName: "OLEADA 4 • SÍNDROME AÓRTICO Y CRISIS HTA",
+        q: "En una emergencia hipertensiva con encefalopatía hipertensiva (PA 225/130 mmHg), ¿cuál es la meta segura de reducción de la presión arterial media (PAM) durante la primera hora?",
+        opts: [
+          "Reducir la PAM no más del 20–25 % en la primera hora con labetalol o nicardipino IV",
+          "Normalizar la PA a &lt; 120/80 mmHg en los primeros 30 minutos",
+          "Reducir la PAM en un 50 % con furosemida IV",
+          "No administrar ningún antihipertensivo durante 24 horas"
+        ],
+        ans: 0,
+        exp: "En emergencias hipertensivas generales (como encefalopatía hipertensiva), la regla de seguridad es reducir la <strong>PAM no más del 20–25 % en la primera hora</strong> mediante infusión IV titulable (<strong>labetalol o nicardipino</strong>) para evitar hipoperfusión cerebral."
+      },
+      {
+        wave: "aorta",
+        waveName: "OLEADA 4 • SÍNDROME AÓRTICO Y CRISIS HTA",
+        q: "Varón de 67 años, fumador, refiere dolor en pantorrilla derecha al caminar 150 metros que cede tras 3 minutos de reposo. Su Índice Tobillo-Brazo (ITB) derecho es de 0.68. ¿Cuál es el diagnóstico y qué fármaco mejora la distancia de caminata (si no hay IC)?",
+        opts: [
+          "Trombosis venosa profunda; enoxaparina",
+          "Enfermedad arterial periférica; cilostazol (además de estatina, antiagregante y ejercicio supervisado)",
+          "Arterias calcificadas no compresibles; índice dedo-brazo",
+          "Estenosis espinal lumbar; gabapentina"
+        ],
+        ans: 1,
+        exp: "Un <strong>ITB &le; 0.90</strong> confirma <strong>enfermedad arterial periférica</strong> (normal: 1.00–1.40; isquemia crítica: &lt; 0.40). Además de estatina de alta intensidad, AAS/clopidogrel y cese de tabaco, el <strong>cilostazol</strong> mejora la claudicación (contraindicado en IC)."
+      },
+
+      // OLEADA 5: CHOQUE, TEP Y ACLS
+      {
+        wave: "acls",
+        waveName: "OLEADA 5 • CHOQUE, TEP Y ACLS",
+        q: "Paciente postoperada de cadera presenta disnea súbita, taquicardia sinusal (122 lpm) y puntaje de Wells de 6 (alta probabilidad). ¿Cuál es el siguiente paso diagnóstico inmediato?",
+        opts: [
+          "Solicitar Dímero D y esperar resultado antes de pedir imagen",
+          "Realizar Angio-TC pulmonar directamente",
+          "Solicitar únicamente radiografía de tórax",
+          "Iniciar aspirina y dar de alta si el ECG no tiene S1Q3T3"
+        ],
+        ans: 1,
+        exp: "Con <strong>probabilidad clínica alta de TEP (Wells &gt; 4)</strong> no se solicita Dímero D (solo sirve para descartar en probabilidad baja/intermedia); se procede directamente a <strong>Angio-TC pulmonar</strong>."
+      },
+      {
+        wave: "acls",
+        waveName: "OLEADA 5 • CHOQUE, TEP Y ACLS",
+        q: "Paciente con TEP confirmada ingresa con PA de 76/45 mmHg y dilatación grave del ventrículo derecho en ecocardiograma. ¿Cuál es el tratamiento específico de elección?",
+        opts: [
+          "Apixabán vía oral únicamente",
+          "Trombólisis sistémica (alteplasa / rtPA) + heparina no fraccionada IV",
+          "Colocación electiva de filtro de vena cava sin anticoagulación",
+          "Furosemida 80 mg IV"
+        ],
+        ans: 1,
+        exp: "La <strong>TEP masiva o de alto riesgo (con choque / PAS &lt; 90 mmHg)</strong> requiere reperfusión urgente mediante <strong>trombólisis sistémica (alteplasa)</strong>."
+      },
+      {
+        wave: "acls",
+        waveName: "OLEADA 5 • CHOQUE, TEP Y ACLS",
+        q: "Varón de 60 años con IAM anterior extenso presenta hipotensión (75/40 mmHg), oliguria, extremidades frías, PCP de 26 mmHg e índice cardíaco de 1.7 L/min/m². ¿Cuál es el vasopresor de primera elección mientras se prepara angioplastia primaria?",
+        opts: [
+          "Norepinefrina IV",
+          "Fenilefrina IV",
+          "Isoproterenol IV",
+          "Nitroprusiato de sodio IV"
+        ],
+        ans: 0,
+        exp: "En el <strong>choque cardiogénico</strong> (IC &lt; 2.2, PCP &gt; 18 mmHg) con hipotensión grave, la <strong>norepinefrina</strong> es el vasopresor de primera elección (asociada a inotrópico como dobutamina una vez estabilizada la presión de perfusión) junto con revascularización urgente."
+      },
+      {
+        wave: "acls",
+        waveName: "OLEADA 5 • CHOQUE, TEP Y ACLS",
+        q: "Durante un paro cardiorrespiratorio presenciado, el monitor muestra fibrilación ventricular (FV). Tras iniciar RCP y administrar la primera descarga sin retorno a la circulación espontánea, ¿cuál es la secuencia correcta de fármacos en ACLS?",
+        opts: [
+          "Atropina 1 mg IV tras 1.ª descarga y lidocaína tras 2.ª descarga",
+          "Adrenalina 1 mg IV c/3–5 min tras la 2.ª descarga y amiodarona 300 mg IV tras la 3.ª descarga",
+          "Amiodarona 300 mg IV antes de desfibrilar y bicarbonato de sodio de rutina",
+          "No desfibrilar y administrar adenosina 6 mg IV"
+        ],
+        ans: 1,
+        exp: "En ritmos desfibrilables (<strong>FV / TV sin pulso</strong>): desfibrilación + RCP de alta calidad, <strong>adrenalina 1 mg IV cada 3–5 min</strong> (después de la 2.ª descarga) y <strong>amiodarona 300 mg IV</strong> (después de la 3.ª descarga; segunda dosis de 150 mg)."
+      },
+      {
+        wave: "acls",
+        waveName: "OLEADA 5 • CHOQUE, TEP Y ACLS",
+        q: "Un paciente en paro cardiorrespiratorio presenta asistolia confirmada en dos derivaciones. ¿Cuál es la conducta correcta?",
+        opts: [
+          "Desfibrilar inmediatamente a 200 J bifásicos",
+          "NO desfibrilar; continuar RCP de alta calidad, administrar adrenalina 1 mg IV lo antes posible y tratar las 5 H y 5 T",
+          "Administrar atropina 3 mg IV en bolo único y suspender RCP",
+          "Aplicar cardioversión sincronizada a 100 J"
+        ],
+        ans: 1,
+        exp: "La <strong>asistolia</strong> y la <strong>AESP</strong> son ritmos <strong>no desfibrilables</strong>: nunca se desfibrilan; se mantiene RCP continua, <strong>adrenalina 1 mg IV temprana (c/3–5 min)</strong> y corrección de causas reversibles (<strong>5 H y 5 T</strong>)."
+      },
+      {
+        wave: "acls",
+        waveName: "OLEADA 5 • CHOQUE, TEP Y ACLS",
+        q: "Mujer de 72 años ingresa por mareo intenso, diaforesis y PA de 80/48 mmHg. El monitor muestra bradicardia sinusal a 36 lpm. ¿Cuál es el tratamiento farmacológico de primera línea y su dosis máxima total?",
+        opts: [
+          "Atropina 1 mg IV en bolo cada 3–5 min (dosis máxima total: 3 mg)",
+          "Atropina 0.1 mg IV cada 15 min (máximo 0.5 mg)",
+          "Amiodarona 150 mg IV en 10 minutos",
+          "Adenosina 6 mg IV rápida"
+        ],
+        ans: 0,
+        exp: "En la <strong>bradicardia sintomática con inestabilidad</strong>, la primera línea es <strong>atropina 1 mg IV cada 3–5 minutos</strong> hasta una <strong>dosis máxima total de 3 mg</strong> (si no responde, marcapasos transcutáneo o infusión de dopamina/adrenalina)."
+      }
+    ];
+
+    let activeWave = "all";
+    let pool = [];
+    let currentIdx = 0;
+    let hp = 100;
+    let score = 0;
+    let streak = 1;
+    let wrongPool = [];
+    let answered = false;
+
+    const hpText = document.getElementById("hpText");
+    const hpBar = document.getElementById("hpBar");
+    const scoreText = document.getElementById("scoreText");
+    const streakText = document.getElementById("streakText");
+    const clearedText = document.getElementById("clearedText");
+    const waveBadge = document.getElementById("waveBadge");
+    const qCounter = document.getElementById("qCounter");
+    const questionText = document.getElementById("questionText");
+    const optionsBox = document.getElementById("optionsBox");
+    const feedbackBox = document.getElementById("feedbackBox");
+    const feedbackTitle = document.getElementById("feedbackTitle");
+    const feedbackBody = document.getElementById("feedbackBody");
+    const nextBtn = document.getElementById("nextBtn");
+    const gameArena = document.getElementById("gameArena");
+    const summaryBox = document.getElementById("summaryBox");
+    const summaryTitle = document.getElementById("summaryTitle");
+    const summaryStats = document.getElementById("summaryStats");
+    const retryWrongBtn = document.getElementById("retryWrongBtn");
+    const restartAllBtn = document.getElementById("restartAllBtn");
+
+    function startSession(customPool = null) {
+      pool = customPool
+        ? [...customPool]
+        : QUESTIONS.filter(item => activeWave === "all" || item.wave === activeWave);
+      currentIdx = 0;
+      hp = 100;
+      score = 0;
+      streak = 1;
+      wrongPool = [];
+      summaryBox.classList.remove("show");
+      gameArena.style.display = "flex";
+      updateHud();
+      renderQuestion();
+    }
+
+    function updateHud() {
+      hpText.textContent = `${hp}%`;
+      hpBar.style.width = `${hp}%`;
+      scoreText.textContent = score;
+      streakText.textContent = `x${streak}`;
+      clearedText.textContent = `${currentIdx} / ${pool.length}`;
+    }
+
+    function renderQuestion() {
+      if (currentIdx >= pool.length || hp <= 0) {
+        endSession();
+        return;
+      }
+      answered = false;
+      feedbackBox.classList.remove("show");
+      const item = pool[currentIdx];
+      waveBadge.textContent = item.waveName;
+      qCounter.textContent = `Amenaza ${currentIdx + 1} de ${pool.length}`;
+      questionText.textContent = item.q;
+      optionsBox.innerHTML = "";
+
+      const letters = ["A", "B", "C", "D"];
+      item.opts.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.type = "button";
+        btn.innerHTML = `<span class="opt-key">${letters[i]}</span><span>${opt}</span>`;
+        btn.addEventListener("click", () => handleAnswer(i, btn));
+        optionsBox.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(selectedIdx, btn) {
+      if (answered) return;
+      answered = true;
+      const item = pool[currentIdx];
+      const buttons = optionsBox.querySelectorAll(".opt-btn");
+      buttons.forEach(b => (b.disabled = true));
+
+      if (selectedIdx === item.ans) {
+        btn.classList.add("correct");
+        score += 100 * streak;
+        streak = Math.min(streak + 1, 5);
+        feedbackTitle.textContent = "¡Amenaza neutralizada! Escudo intacto";
+        feedbackTitle.className = "feedback-title ok";
+      } else {
+        btn.classList.add("wrong");
+        buttons[item.ans].classList.add("correct");
+        hp = Math.max(0, hp - 20);
+        streak = 1;
+        wrongPool.push(item);
+        feedbackTitle.textContent = "Impacto miocárdico (-20% integridad)";
+        feedbackTitle.className = "feedback-title bad";
+      }
+
+      feedbackBody.innerHTML = item.exp;
+      feedbackBox.classList.add("show");
+      currentIdx++;
+      updateHud();
+    }
+
+    function endSession() {
+      gameArena.style.display = "none";
+      summaryBox.classList.add("show");
+      const survived = hp > 0;
+      summaryTitle.textContent = survived ? "¡Guardia Superada con Éxito!" : "¡Choque Refractario — Guardia Caída!";
+      summaryStats.textContent = `Puntaje final: ${score} pts • Integridad restante: ${hp}% • Fallos: ${wrongPool.length}`;
+      retryWrongBtn.textContent = `Repasar solo fallos (${wrongPool.length})`;
+      retryWrongBtn.style.display = wrongPool.length > 0 ? "inline-block" : "none";
+    }
+
+    nextBtn.addEventListener("click", renderQuestion);
+    retryWrongBtn.addEventListener("click", () => startSession(wrongPool));
+    restartAllBtn.addEventListener("click", () => startSession());
+
+    document.querySelectorAll(".wave-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".wave-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeWave = btn.dataset.wave;
+        startSession();
+      });
+    });
+
+    startSession();
+  </script>
+</body>
+</html>
